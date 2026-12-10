@@ -1,0 +1,18 @@
+# macOS & Windows metadata
+._*
+.DS_Store
+Thumbs.db
+
+# Vercel / Node local files
+.vercel
+node_modules/
+
+# Raw source masters, drafts & archive folder (optimized web copies live in assets/)
+/delete/
+/*.mp3
+/*.jpg
+/*.jpeg
+/*.docx
+/*.pages
+/next steps.txt
+/nightline_ep_5_stop_lofi_transit_experience.html
