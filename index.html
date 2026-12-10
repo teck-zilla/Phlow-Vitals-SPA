@@ -101,10 +101,19 @@
   <!-- Center Track Card -->
   <main class="track-hero">
     <div class="track-hero-inner">
-      <div class="stop-pill">
-        <span id="stopBadge" class="stop-badge">STOP 01 / 05</span>
-        <span class="stop-sep">&bull;</span>
-        <span id="stopTimeBadge" class="stop-time">19:45 DUSK</span>
+      <div class="hero-top-row">
+        <div class="stop-pill">
+          <span id="stopBadge" class="stop-badge">STOP 01 / 05</span>
+          <span class="stop-sep">&bull;</span>
+          <span id="stopTimeBadge" class="stop-time">19:45 DUSK</span>
+        </div>
+        <button id="shareStopBtn" type="button" class="share-pill-btn" title="Share this stop">
+          <svg class="icon-xs" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span>Share Stop</span>
+        </button>
       </div>
 
       <h2 id="trackTitle" class="track-title">Artery</h2>
@@ -203,6 +212,7 @@
             <div class="sleeve-tabs">
               <button id="sleeveFrontBtn" type="button" class="sleeve-tab is-active">Front Cover</button>
               <button id="sleeveBackBtn" type="button" class="sleeve-tab">Back &amp; Tracklist</button>
+              <button id="sleeveBonusBtn" type="button" class="sleeve-tab is-bonus hidden">Bonus Art</button>
             </div>
             <img id="sealImg" class="seal-thumb" src="./assets/images/seal-str8buttah.jpg"
               alt="Official Str8buttah Seal" loading="lazy" />
@@ -213,7 +223,10 @@
         <div class="meta-box">
           <div class="meta-top">
             <div>
-              <span id="ticketStopCode" class="ticket-stop-code">STOP 01</span>
+              <div class="stop-code-row">
+                <span id="ticketStopCode" class="ticket-stop-code">STOP 01</span>
+                <span id="ticketStampedBadge" class="stamped-ink hidden">STAMPED</span>
+              </div>
               <h4 id="ticketTrackTitle" class="ticket-track-title">Artery</h4>
             </div>
             <div class="ticket-meta-right">
@@ -224,6 +237,20 @@
           <p id="ticketCredits" class="ticket-credits">
             <strong>PROD:</strong> Teck-Zilla &bull; <strong>LABEL:</strong> Str8buttah Productions
           </p>
+        </div>
+
+        <!-- 5-Stop Transit Pass Stamps -->
+        <div class="passport-box">
+          <div class="section-label-row">
+            <h5 class="section-kicker">Transit Pass Stamps</h5>
+            <span id="passportCount" class="passport-count">0 / 5 STAMPED</span>
+          </div>
+          <div id="passportStamps" class="passport-stamps"></div>
+          <p id="passportHint" class="passport-hint">Listen past 75% on all 5 stops to unlock bonus artwork &amp; note.</p>
+          <div id="bonusVaultBox" class="bonus-vault hidden">
+            <span class="bonus-vault-tag">ALL STOPS COMPLETE // BONUS NOTE</span>
+            <p id="bonusVaultNote" class="bonus-vault-note"></p>
+          </div>
         </div>
 
         <!-- Voice Memo / Story -->
@@ -241,7 +268,10 @@
         <div>
           <div class="section-label-row">
             <h5 class="section-kicker">Lyrics Sheet</h5>
-            <button id="copyLyricsBtn" type="button" class="copy-lyrics-btn">Copy Lyrics</button>
+            <div class="drawer-inline-actions">
+              <button id="drawerShareBtn" type="button" class="copy-lyrics-btn">Share Stop</button>
+              <button id="copyLyricsBtn" type="button" class="copy-lyrics-btn">Copy Lyrics</button>
+            </div>
           </div>
           <pre id="ticketLyrics" class="lyrics-sheet"></pre>
         </div>

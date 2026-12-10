@@ -436,6 +436,14 @@ a {
   pointer-events: auto;
 }
 
+.hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
 .stop-pill {
   display: inline-flex;
   align-items: center;
@@ -446,7 +454,33 @@ a {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 0.75rem;
+}
+
+.share-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #e5e5e5;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.share-pill-btn:hover {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.icon-xs {
+  width: 0.8rem;
+  height: 0.8rem;
 }
 
 .stop-badge {
@@ -505,6 +539,11 @@ a {
   font-size: 0.75rem;
   font-style: italic;
   color: rgba(254, 243, 199, 0.95);
+  transition: opacity 0.25s ease;
+}
+
+.lyric-callout p.is-fading {
+  opacity: 0.25;
 }
 
 /* =========================================================================
@@ -629,6 +668,14 @@ a {
   transform: scale(1.1);
 }
 
+.stop-btn.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px #34d399;
+}
+
+.stop-btn.is-active.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(251, 191, 36, 0.9);
+}
+
 .stop-btn-label {
   margin-top: 0.375rem;
   font-size: 11px;
@@ -641,11 +688,27 @@ a {
   transition: color 0.2s ease;
 }
 
-.stop-btn:hover .stop-btn-label {
+.stop-btn:hover .stop-btn.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px #34d399;
+}
+
+.stop-btn.is-active.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(251, 191, 36, 0.9);
+}
+
+.stop-btn-label {
   color: #e5e5e5;
 }
 
-.stop-btn.is-active .stop-btn-label {
+.stop-btn.is-active .stop-btn.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px #34d399;
+}
+
+.stop-btn.is-active.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(251, 191, 36, 0.9);
+}
+
+.stop-btn-label {
   color: #fcd34d;
   font-weight: 700;
 }
@@ -948,6 +1011,105 @@ input[type="range"]::-moz-range-thumb {
   mix-blend-mode: multiply;
 }
 
+.sleeve-tab.is-bonus.is-active {
+  background: #b45309;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+.stop-code-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.stamped-ink {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #065f46;
+  border: 1.5px solid #059669;
+  padding: 0.08rem 0.38rem;
+  border-radius: 0.25rem;
+  transform: rotate(-3deg);
+}
+
+.passport-box {
+  background: var(--paper-sand);
+  border: 1px solid #d6d3d1;
+  border-radius: 0.75rem;
+  padding: 0.8rem 0.875rem;
+}
+
+.passport-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.passport-stamps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.stamp-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.35rem 0.25rem;
+  border-radius: 0.45rem;
+  border: 1px dashed #a8a29e;
+  color: #78716c;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.stamp-chip.is-stamped {
+  border-style: solid;
+  border-color: #059669;
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.passport-hint {
+  margin: 0.5rem 0 0;
+  font-size: 11px;
+  color: #57534e;
+}
+
+.bonus-vault {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.55rem;
+  background: #181a20;
+  color: var(--paper-cream);
+}
+
+.bonus-vault-tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin-bottom: 0.25rem;
+}
+
+.bonus-vault-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e7e5e4;
+}
+
+.drawer-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 /* Track Meta Box */
 .meta-box {
   border: 2px solid #171717;
@@ -1184,7 +1346,15 @@ input[type="range"]::-moz-range-thumb {
   .console-footer { padding: 0 2.5rem 2rem; }
   .console-card { border-radius: 1.5rem; padding: 1.25rem; }
   .route-track-wrap { padding: 0.5rem 1rem; }
-  .stop-btn-label { font-size: 0.75rem; max-width: none; }
+  .stop-btn.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px #34d399;
+}
+
+.stop-btn.is-active.is-stamped .stop-btn-dot {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(251, 191, 36, 0.9);
+}
+
+.stop-btn-label { font-size: 0.75rem; max-width: none; }
   .transport-row { flex-direction: row; }
   .scrubber-wrap { flex: 1; }
   .ticket-drawer { width: 440px; padding: 1.25rem; }

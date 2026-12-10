@@ -2,6 +2,26 @@ import { EP_META, EP_TRACKS } from "./data.js";
 import { LofiAudioEngine } from "./audio.js";
 import { CityCanvasRenderer } from "./canvas.js";
 
+const STAMP_STORAGE_KEY = "vitals_ep_stamps_v1";
+
+function loadStampedStops() {
+  try {
+    const raw = localStorage.getItem(STAMP_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveStampedStops(stamps) {
+  try {
+    localStorage.setItem(STAMP_STORAGE_KEY, JSON.stringify([...stamps]));
+  } catch {
+    // Ignore storage errors in restricted/private contexts
+  }
+}
+
 const state = {
   currentTrackIndex: 0,
   isPlaying: false,
@@ -10,6 +30,7 @@ const state = {
   rainEnabled: false,
   vinylEnabled: true,
   ticketOpen: false,
+  stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
   beatPulse: 0
@@ -30,6 +51,7 @@ const el = {
 
   stopBadge: document.getElementById("stopBadge"),
   stopTimeBadge: document.getElementById("stopTimeBadge"),
+  shareStopBtn: document.getElementById("shareStopBtn"),
   trackTitle: document.getElementById("trackTitle"),
   trackSubtitle: document.getElementById("trackSubtitle"),
   featuredLyric: document.getElementById("featuredLyric"),
@@ -57,6 +79,7 @@ const el = {
   ticketBackdrop: document.getElementById("ticketBackdrop"),
   ticketDrawer: document.getElementById("ticketDrawer"),
   ticketStopCode: document.getElementById("ticketStopCode"),
+  ticketStampedBadge: document.getElementById("ticketStampedBadge"),
   ticketTrackTitle: document.getElementById("ticketTrackTitle"),
   ticketBpm: document.getElementById("ticketBpm"),
   ticketTime: document.getElementById("ticketTime"),
@@ -64,12 +87,20 @@ const el = {
   ticketStory: document.getElementById("ticketStory"),
   ticketLyrics: document.getElementById("ticketLyrics"),
   ticketSerial: document.getElementById("ticketSerial"),
+  drawerShareBtn: document.getElementById("drawerShareBtn"),
   copyLyricsBtn: document.getElementById("copyLyricsBtn"),
+
+  passportCount: document.getElementById("passportCount"),
+  passportStamps: document.getElementById("passportStamps"),
+  passportHint: document.getElementById("passportHint"),
+  bonusVaultBox: document.getElementById("bonusVaultBox"),
+  bonusVaultNote: document.getElementById("bonusVaultNote"),
 
   sleeveImg: document.getElementById("sleeveImg"),
   sealImg: document.getElementById("sealImg"),
   sleeveFrontBtn: document.getElementById("sleeveFrontBtn"),
   sleeveBackBtn: document.getElementById("sleeveBackBtn"),
+  sleeveBonusBtn: document.getElementById("sleeveBonusBtn"),
 
   linkSpotify: document.getElementById("linkSpotify"),
   linkApple: document.getElementById("linkApple"),
@@ -94,6 +125,134 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
+let lyricFadeTimeout = null;
+function getActiveCueText(track, currentSec) {
+  const cues = track.lyricCues;
+  if (!Array.isArray(cues) || cues.length === 0) return track.featuredLyric;
+  let active = cues[0].text;
+  for (const cue of cues) {
+    if (currentSec >= cue.time) active = cue.text;
+    else break;
+  }
+  return active;
+}
+
+function syncFeaturedLyric(currentSec, animate = true) {
+  const track = EP_TRACKS[state.currentTrackIndex];
+  const nextText = getActiveCueText(track, currentSec);
+  if (el.featuredLyric.textContent === nextText) return;
+
+  clearTimeout(lyricFadeTimeout);
+  if (!animate) {
+    el.featuredLyric.classList.remove("is-fading");
+    el.featuredLyric.textContent = nextText;
+    return;
+  }
+
+  el.featuredLyric.classList.add("is-fading");
+  lyricFadeTimeout = setTimeout(() => {
+    el.featuredLyric.textContent = nextText;
+    el.featuredLyric.classList.remove("is-fading");
+  }, 160);
+}
+
+async function copyText(text, successMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch {
+    const tempArea = document.createElement("textarea");
+    tempArea.value = text;
+    document.body.appendChild(tempArea);
+    tempArea.select();
+    try {
+      document.execCommand("copy");
+      showToast(successMsg);
+    } catch {
+      showToast("Unable to copy to clipboard");
+    }
+    document.body.removeChild(tempArea);
+  }
+}
+
+function parseHashTrackIndex() {
+  const raw = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+  if (!raw) return null;
+
+  const stopMatch = raw.match(/stop=(\d+)/);
+  if (stopMatch) {
+    const num = parseInt(stopMatch[1], 10);
+    if (num >= 1 && num <= EP_TRACKS.length) return num - 1;
+  }
+
+  const bySlug = EP_TRACKS.findIndex((t) => t.slug === raw || t.stopNumber === raw);
+  return bySlug >= 0 ? bySlug : null;
+}
+
+function getStopShareUrl(index = state.currentTrackIndex) {
+  return `${window.location.origin}${window.location.pathname}#stop=${index + 1}`;
+}
+
+async function shareCurrentStop() {
+  const track = EP_TRACKS[state.currentTrackIndex];
+  const url = getStopShareUrl();
+  const title = `${EP_META.title} — Stop ${track.stopNumber}: ${track.title}`;
+  const text = `${title}\n${el.featuredLyric.textContent}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  await copyText(url, `Link for Stop ${track.stopNumber} copied`);
+}
+
+function renderPassport() {
+  const stampedCount = EP_TRACKS.filter((t) => state.stampedStops.has(t.stopNumber)).length;
+  const allStamped = stampedCount === EP_TRACKS.length;
+  const currentTrack = EP_TRACKS[state.currentTrackIndex];
+
+  el.passportCount.textContent = `${stampedCount} / ${EP_TRACKS.length} STAMPED`;
+  el.ticketStampedBadge.classList.toggle("hidden", !state.stampedStops.has(currentTrack.stopNumber));
+
+  el.passportStamps.innerHTML = "";
+  EP_TRACKS.forEach((track, idx) => {
+    const stamped = state.stampedStops.has(track.stopNumber);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `stamp-chip${stamped ? " is-stamped" : ""}`;
+    chip.title = `Jump to Stop ${track.stopNumber}: ${track.title}`;
+    chip.textContent = stamped ? `${track.stopNumber} ✓` : track.stopNumber;
+    chip.addEventListener("click", () => selectStop(idx, state.isPlaying));
+    el.passportStamps.appendChild(chip);
+  });
+
+  el.sleeveBonusBtn.classList.toggle("hidden", !allStamped);
+  el.passportHint.classList.toggle("hidden", allStamped);
+  el.bonusVaultBox.classList.toggle("hidden", !allStamped);
+  if (allStamped && EP_META.bonusNote) {
+    el.bonusVaultNote.textContent = EP_META.bonusNote;
+  }
+}
+
+function stampStop(track) {
+  if (state.stampedStops.has(track.stopNumber)) return;
+  state.stampedStops.add(track.stopNumber);
+  saveStampedStops(state.stampedStops);
+  renderPassport();
+  renderTransitStops();
+
+  const completedAll = EP_TRACKS.every((t) => state.stampedStops.has(t.stopNumber));
+  showToast(
+    completedAll
+      ? "All 5 stops stamped! Bonus artwork unlocked in Lyrics & Pass"
+      : `Stop ${track.stopNumber} stamped on your Transit Pass`
+  );
+}
+
 const audioEngine = new LofiAudioEngine({
   state,
   onDuration: (duration) => {
@@ -107,8 +266,16 @@ const audioEngine = new LofiAudioEngine({
     state.progressSec = currentSec;
     el.currentTimeEl.textContent = formatTime(currentSec);
     el.progressSlider.value = total ? (currentSec / total) * 100 : 0;
+    syncFeaturedLyric(currentSec, true);
+
+    if (total > 0 && currentSec / total >= 0.75) {
+      stampStop(track);
+    }
   },
-  onEnded: () => advanceTrack(),
+  onEnded: () => {
+    stampStop(EP_TRACKS[state.currentTrackIndex]);
+    advanceTrack();
+  },
   onModeChange: (label) => {
     el.audioModeLabel.textContent = label;
   }
@@ -167,10 +334,11 @@ function renderTransitStops() {
   EP_TRACKS.forEach((track, idx) => {
     const isActive = idx === state.currentTrackIndex;
     const isPast = idx < state.currentTrackIndex;
+    const isStamped = state.stampedStops.has(track.stopNumber);
 
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `stop-btn${isActive ? " is-active" : ""}${isPast ? " is-past" : ""}`;
+    btn.className = `stop-btn${isActive ? " is-active" : ""}${isPast ? " is-past" : ""}${isStamped ? " is-stamped" : ""}`;
     btn.addEventListener("click", () => selectStop(idx, true));
 
     btn.innerHTML = `
@@ -205,7 +373,7 @@ function updateTrackUI() {
   el.stopTimeBadge.textContent = track.timeOfNight;
   el.trackTitle.textContent = track.title;
   el.trackSubtitle.textContent = track.subtitle;
-  el.featuredLyric.textContent = track.featuredLyric;
+  syncFeaturedLyric(state.progressSec, false);
 
   el.ledBannerText.textContent =
     `${EP_META.lineCode} // STOP ${track.stopNumber}: ${track.title.toUpperCase()} — ${track.timeOfNight}`;
@@ -223,6 +391,7 @@ function updateTrackUI() {
 
   updateBackdropPhoto(track);
   renderTransitStops();
+  renderPassport();
 }
 
 function setPlayingState(playing) {
@@ -244,9 +413,14 @@ function setPlayingState(playing) {
   }
 }
 
-function selectStop(index, autoPlay = true) {
+function selectStop(index, autoPlay = true, { updateHash = true } = {}) {
   state.currentTrackIndex = (index + EP_TRACKS.length) % EP_TRACKS.length;
   state.progressSec = 0;
+
+  if (updateHash) {
+    history.replaceState(null, "", `#stop=${state.currentTrackIndex + 1}`);
+  }
+
   updateTrackUI();
 
   if (autoPlay) {
@@ -274,6 +448,12 @@ setInterval(() => {
   if (track.audioUrl?.trim()) return;
 
   state.progressSec += 1;
+  syncFeaturedLyric(state.progressSec, true);
+
+  if (track.durationSec > 0 && state.progressSec / track.durationSec >= 0.75) {
+    stampStop(track);
+  }
+
   if (state.progressSec >= track.durationSec) {
     advanceTrack();
     return;
@@ -324,6 +504,10 @@ function bindEvents() {
     const targetSec = Math.floor((e.target.value / 100) * track.durationSec);
     state.progressSec = targetSec;
     el.currentTimeEl.textContent = formatTime(targetSec);
+    syncFeaturedLyric(targetSec, false);
+    if (track.durationSec > 0 && targetSec / track.durationSec >= 0.75) {
+      stampStop(track);
+    }
     audioEngine.seek(targetSec);
   });
 
@@ -354,35 +538,34 @@ function bindEvents() {
   el.closeTicketBtn.addEventListener("click", closeTicketDrawer);
   el.ticketBackdrop.addEventListener("click", closeTicketDrawer);
 
-  el.sleeveFrontBtn.addEventListener("click", () => {
-    el.sleeveImg.src = EP_META.coverFrontUrl;
-    el.sleeveFrontBtn.classList.add("is-active");
-    el.sleeveBackBtn.classList.remove("is-active");
+  const setActiveSleeveTab = (mode) => {
+    const map = {
+      front: [el.sleeveFrontBtn, EP_META.coverFrontUrl],
+      back: [el.sleeveBackBtn, EP_META.coverBackUrl],
+      bonus: [el.sleeveBonusBtn, EP_META.bonusArtUrl]
+    };
+    const [activeBtn, imgUrl] = map[mode] || map.front;
+    if (imgUrl) el.sleeveImg.src = imgUrl;
+    [el.sleeveFrontBtn, el.sleeveBackBtn, el.sleeveBonusBtn].forEach((btn) => {
+      btn.classList.toggle("is-active", btn === activeBtn);
+    });
+  };
+
+  el.sleeveFrontBtn.addEventListener("click", () => setActiveSleeveTab("front"));
+  el.sleeveBackBtn.addEventListener("click", () => setActiveSleeveTab("back"));
+  el.sleeveBonusBtn.addEventListener("click", () => setActiveSleeveTab("bonus"));
+
+  el.shareStopBtn.addEventListener("click", shareCurrentStop);
+  el.drawerShareBtn.addEventListener("click", shareCurrentStop);
+
+  el.copyLyricsBtn.addEventListener("click", () => {
+    copyText(el.ticketLyrics.textContent, "Lyrics copied to clipboard");
   });
 
-  el.sleeveBackBtn.addEventListener("click", () => {
-    el.sleeveImg.src = EP_META.coverBackUrl;
-    el.sleeveBackBtn.classList.add("is-active");
-    el.sleeveFrontBtn.classList.remove("is-active");
-  });
-
-  el.copyLyricsBtn.addEventListener("click", async () => {
-    const text = el.ticketLyrics.textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("Lyrics copied to clipboard");
-    } catch {
-      const tempArea = document.createElement("textarea");
-      tempArea.value = text;
-      document.body.appendChild(tempArea);
-      tempArea.select();
-      try {
-        document.execCommand("copy");
-        showToast("Lyrics copied to clipboard");
-      } catch {
-        showToast("Unable to copy lyrics");
-      }
-      document.body.removeChild(tempArea);
+  window.addEventListener("hashchange", () => {
+    const idx = parseHashTrackIndex();
+    if (idx !== null && idx !== state.currentTrackIndex) {
+      selectStop(idx, state.isPlaying, { updateHash: false });
     }
   });
 
@@ -398,6 +581,12 @@ function bindEvents() {
       closeTicketDrawer();
     }
   });
+}
+
+const initialStopIndex = parseHashTrackIndex();
+if (initialStopIndex !== null) {
+  state.currentTrackIndex = initialStopIndex;
+  state.currentTheme = JSON.parse(JSON.stringify(EP_TRACKS[initialStopIndex].theme));
 }
 
 hydrateMeta();

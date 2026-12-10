@@ -16,6 +16,8 @@ export const EP_META = {
   sealUrl: "./assets/images/seal-str8buttah.jpg",
   coverFrontUrl: "./assets/images/cover-front.jpg",
   coverBackUrl: "./assets/images/cover-back.jpg",
+  bonusArtUrl: "./assets/images/vitals-alt.jpg",
+  bonusNote: "All 5 stops stamped. Thank you for riding the full VITALS line with Phlow & Teck-Zilla — alternate edition artwork unlocked above.",
   links: {
     spotify: "",   // Paste your Spotify EP URL here
     apple: "",     // Paste your Apple Music EP URL here
@@ -26,6 +28,7 @@ export const EP_META = {
 export const EP_TRACKS = [
   {
     id: 0,
+    slug: "artery",
     stopNumber: "01",
     shortName: "Artery",
     title: "Artery",
@@ -36,6 +39,13 @@ export const EP_TRACKS = [
     bgImageUrl: "./assets/images/cover-front.jpg",
     subtitle: "Warm Lagos sunset over the bridge as the evening ride pulls out of the station.",
     featuredLyric: "\"Told myself whatever it takes, with every artery...\"",
+    lyricCues: [
+      { time: 0, text: "\"With every lyric, I've been asking the people to feel the soul in me...\"" },
+      { time: 36, text: "\"Holding back fears, I vowed to shift gears — whatever it takes, with every artery...\"" },
+      { time: 78, text: "\"Turbo speed mentality, a fail-safe strategy — effort breeds success...\"" },
+      { time: 122, text: "\"Stance like a rebel with a cause and a mindset aimed at the goal...\"" },
+      { time: 162, text: "\"God guides me on this path — they ask what it takes to survive like breathing was the issue.\"" }
+    ],
     story: "Opening pulse of VITALS — channeling resilience, hunger, and staying grounded in the craft through every passage.",
     lyrics: `With every lyric, I've been asking the people to feel the soul in me
 I represent the dreamers and fighters from corners of the street
@@ -92,6 +102,7 @@ They ask me what it takes to survive like breathing was the issue`,
   },
   {
     id: 1,
+    slug: "baseline",
     stopNumber: "02",
     shortName: "Baseline",
     title: "Baseline",
@@ -102,6 +113,12 @@ They ask me what it takes to survive like breathing was the issue`,
     bgImageUrl: "./assets/images/vitals-alt.jpg",
     subtitle: "Elevated rails cutting past glowing signs and late-night studio reflections.",
     featuredLyric: "\"Lines gave me purpose, I found it in the booth...\"",
+    lyricCues: [
+      { time: 0, text: "\"I didn't have to bend to pull through — lines gave me purpose in the booth...\"" },
+      { time: 24, text: "\"I take life and I paint it in 3D — every line got a life, can you see me?\"" },
+      { time: 52, text: "\"I never really settled for ceilings — it's the pressure made me fast...\"" },
+      { time: 78, text: "\"I've been cool, stayed low, never said much — this the proof, yeah you know.\"" }
+    ],
     story: "Locked-in pocket energy — painting life in 3D without ever settling for ceilings.",
     lyrics: `Yeah yeah
 
@@ -164,6 +181,7 @@ This the proof yeah, you know`,
   },
   {
     id: 2,
+    slug: "blast-off",
     stopNumber: "03",
     shortName: "Blast Off",
     title: "Blast Off",
@@ -174,6 +192,12 @@ This the proof yeah, you know`,
     bgImageUrl: "./assets/images/cover-back.jpg",
     subtitle: "Wet asphalt, vending-machine glow, and calm precision cutting through the storm.",
     featuredLyric: "\"I took a trip, I packed a mic, forgot a passport...\"",
+    lyricCues: [
+      { time: 0, text: "\"I took a trip, I packed a mic, forgot a passport — watch me while I blast off...\"" },
+      { time: 30, text: "\"I'm talking timeless shit — these little raps still blast strong...\"" },
+      { time: 64, text: "\"I'm calm, collected, eye of the storm — my mind's protected...\"" },
+      { time: 98, text: "\"I been real lost, but many times I still find my way back...\"" }
+    ],
     story: "Calm inside the eye of the storm — turning bittersweet detours into fuel for liftoff.",
     lyrics: `Blast off, blast off
 Watch me while I blast off
@@ -274,6 +298,7 @@ But watch me blast off`,
   },
   {
     id: 3,
+    slug: "read-me",
     stopNumber: "04",
     shortName: "Read Me",
     title: "Read Me",
@@ -284,6 +309,13 @@ But watch me blast off`,
     bgImageUrl: "./assets/images/vitals-alt.jpg",
     subtitle: "Late-night chemistry, quiet discipline, and verses etched below the surface.",
     featuredLyric: "\"This ain't just a song to me, it's chemistry reads and notes...\"",
+    lyricCues: [
+      { time: 0, text: "\"These times don't come easy — I rise early to watch it all go...\"" },
+      { time: 48, text: "\"This ain't just a song to me, it's chemistry reads and notes deeper in psychology...\"" },
+      { time: 105, text: "\"Feels like it's engraved my chest, my heart, my mind, my soul...\"" },
+      { time: 168, text: "\"I've been running, searchin' out for peace — I've been grown, you know it...\"" },
+      { time: 218, text: "\"Nah I feel I'm whole again — spit until they know I'm on to them.\"" }
+    ],
     story: "The deep-dive centerpiece of the EP — patience, self-mastery, and finding peace in the quiet hours.",
     lyrics: `These times don't come easy no, no
 I feel they don't believe me so cold
@@ -385,6 +417,7 @@ La la la la la la la la la la la`,
   },
   {
     id: 4,
+    slug: "ok-ok",
     stopNumber: "05",
     shortName: "Ok Ok",
     title: "Ok Ok",
@@ -395,6 +428,12 @@ La la la la la la la la la la la`,
     bgImageUrl: "./assets/images/cover-front.jpg",
     subtitle: "Final stop. Pre-dawn rose and gold break over the water as the journey settles in.",
     featuredLyric: "\"Now it paints the pain upon a canvas showing you what I am...\"",
+    lyricCues: [
+      { time: 0, text: "\"Okay okay, gimme space, I'll lock it — this cannot be copied...\"" },
+      { time: 42, text: "\"It's never been all talk, I let these actions do my work and that's it...\"" },
+      { time: 88, text: "\"The last of any breed — that's timing and precision, guy just chill...\"" },
+      { time: 136, text: "\"Back in 2016 all I did was rhyming — now it paints the pain upon a canvas.\"" }
+    ],
     story: "Closing statement — precision, stillness, and turning years of quiet discipline into undeniable art.",
     lyrics: `Okay okay gimme space
 I'll lock it okay
