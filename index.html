@@ -262,15 +262,36 @@
           </div>
         </div>
 
-        <!-- Voice Memo / Story -->
+        <!-- Liner Notes Flip Card (Front: Phlow, Back: Teck-Zilla) -->
         <div>
           <div class="section-label-row">
             <div class="section-label-left">
               <span class="memo-dot"></span>
               <h5 class="section-kicker">Liner Note // Behind The Stop</h5>
             </div>
+            <button id="linerFlipTrigger" type="button" class="copy-lyrics-btn">Teck-Zilla's Note &orarr;</button>
           </div>
-          <p id="ticketStory" class="story-quote"></p>
+
+          <button id="linerFlipCard" type="button" class="liner-flip-card" aria-pressed="false"
+            aria-label="Flip liner note between Phlow's notes and Teck-Zilla's production notes">
+            <span class="liner-flip-inner">
+              <span class="liner-face liner-face-front">
+                <span class="liner-face-top">
+                  <span class="liner-author-badge">Phlow's Notes</span>
+                  <span class="liner-flip-cue">Click to flip &orarr;</span>
+                </span>
+                <span id="ticketStory" class="story-quote-text"></span>
+              </span>
+
+              <span class="liner-face liner-face-back">
+                <span class="liner-face-top">
+                  <span class="liner-author-badge is-producer">Teck-Zilla // Production</span>
+                  <span class="liner-flip-cue">Click to flip &orarr;</span>
+                </span>
+                <span id="ticketProdNote" class="story-quote-text"></span>
+              </span>
+            </span>
+          </button>
         </div>
 
         <!-- Lyrics -->

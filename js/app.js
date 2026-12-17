@@ -31,6 +31,7 @@ const state = {
   vinylEnabled: true,
   ticketOpen: false,
   streamModalOpen: false,
+  linerFlipped: false,
   stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
@@ -86,7 +87,10 @@ const el = {
   ticketBpm: document.getElementById("ticketBpm"),
   ticketTime: document.getElementById("ticketTime"),
   ticketCredits: document.getElementById("ticketCredits"),
+  linerFlipCard: document.getElementById("linerFlipCard"),
+  linerFlipTrigger: document.getElementById("linerFlipTrigger"),
   ticketStory: document.getElementById("ticketStory"),
+  ticketProdNote: document.getElementById("ticketProdNote"),
   ticketLyrics: document.getElementById("ticketLyrics"),
   ticketSerial: document.getElementById("ticketSerial"),
   drawerShareBtn: document.getElementById("drawerShareBtn"),
@@ -403,7 +407,9 @@ function updateTrackUI() {
   el.ticketTrackTitle.textContent = track.title;
   el.ticketBpm.textContent = `${track.bpm} BPM`;
   el.ticketTime.textContent = track.timeOfNight;
-  el.ticketStory.textContent = `"${track.story}"`;
+  el.ticketStory.textContent = track.story;
+  el.ticketProdNote.textContent = track.productionNote || "";
+  setLinerFlipped(false);
   el.ticketLyrics.textContent = track.lyrics;
 
   el.durationEl.textContent = formatTime(track.durationSec);
@@ -482,6 +488,13 @@ setInterval(() => {
   el.currentTimeEl.textContent = formatTime(state.progressSec);
   el.progressSlider.value = (state.progressSec / track.durationSec) * 100;
 }, 1000);
+
+function setLinerFlipped(flipped) {
+  state.linerFlipped = flipped;
+  el.linerFlipCard.classList.toggle("is-flipped", flipped);
+  el.linerFlipCard.setAttribute("aria-pressed", String(flipped));
+  el.linerFlipTrigger.textContent = flipped ? "Phlow's Note \u21bb" : "Teck-Zilla's Note \u21bb";
+}
 
 function openTicketDrawer() {
   state.ticketOpen = true;
@@ -584,6 +597,10 @@ function bindEvents() {
   el.openTicketBtn.addEventListener("click", openTicketDrawer);
   el.closeTicketBtn.addEventListener("click", closeTicketDrawer);
   el.ticketBackdrop.addEventListener("click", closeTicketDrawer);
+
+  const toggleLinerFlip = () => setLinerFlipped(!state.linerFlipped);
+  el.linerFlipCard.addEventListener("click", toggleLinerFlip);
+  el.linerFlipTrigger.addEventListener("click", toggleLinerFlip);
 
   el.openStreamModalBtn.addEventListener("click", () => {
     if (state.streamModalOpen) closeStreamModal();
