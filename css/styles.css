@@ -317,6 +317,36 @@ a {
   color: #ffffff;
 }
 
+.brand-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #ffffff;
+  border-radius: 0.375rem;
+  transition: color 0.18s ease;
+}
+
+.brand-title-btn:hover,
+.brand-title-btn[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+.brand-title-chevron {
+  width: 0.85rem;
+  height: 0.85rem;
+  opacity: 0.75;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.brand-title-btn:hover .brand-title-chevron {
+  opacity: 1;
+}
+
+.brand-title-btn[aria-expanded="true"] .brand-title-chevron {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
 .track-count-badge {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -1295,6 +1325,108 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* =========================================================================
+   EP STREAMING MODAL (CLICKABLE TITLE)
+   ========================================================================= */
+.stream-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.stream-modal-backdrop.is-open {
+  opacity: 1;
+}
+
+.stream-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.stream-modal.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.stream-modal-card {
+  width: 100%;
+  max-width: 26rem;
+  background: var(--paper-cream);
+  color: #171717;
+  border-radius: 1rem;
+  border: 1px solid #d6d3d1;
+  box-shadow: 0 25px 55px -12px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.stream-modal-header {
+  background: #181a20;
+  color: var(--paper-cream);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 2px dashed #78716c;
+}
+
+.stream-modal-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.stream-modal-art {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
+
+.stream-modal-title {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.stream-modal-sub {
+  margin: 0.1rem 0 0;
+  font-size: 0.75rem;
+  color: #d4d4d4;
+}
+
+.stream-modal-body {
+  padding: 1.15rem 1.25rem 1.35rem;
+}
+
+.stream-modal-copy {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #404040;
+}
+
+/* =========================================================================
    TOAST NOTIFICATION
    ========================================================================= */
 .toast-banner {
@@ -1346,15 +1478,7 @@ input[type="range"]::-moz-range-thumb {
   .console-footer { padding: 0 2.5rem 2rem; }
   .console-card { border-radius: 1.5rem; padding: 1.25rem; }
   .route-track-wrap { padding: 0.5rem 1rem; }
-  .stop-btn.is-stamped .stop-btn-dot {
-  box-shadow: 0 0 0 2px #34d399;
-}
-
-.stop-btn.is-active.is-stamped .stop-btn-dot {
-  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(251, 191, 36, 0.9);
-}
-
-.stop-btn-label { font-size: 0.75rem; max-width: none; }
+  .stop-btn-label { font-size: 0.75rem; max-width: none; }
   .transport-row { flex-direction: row; }
   .scrubber-wrap { flex: 1; }
   .ticket-drawer { width: 440px; padding: 1.25rem; }

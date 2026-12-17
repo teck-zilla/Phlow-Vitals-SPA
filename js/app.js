@@ -30,6 +30,7 @@ const state = {
   rainEnabled: false,
   vinylEnabled: true,
   ticketOpen: false,
+  streamModalOpen: false,
   stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
@@ -43,6 +44,7 @@ const el = {
   visualizerOrb: document.getElementById("visualizerOrb"),
   logoImg: document.getElementById("logoImg"),
   epTitle: document.getElementById("epTitle"),
+  openStreamModalBtn: document.getElementById("openStreamModalBtn"),
   epTrackCount: document.getElementById("epTrackCount"),
   epByline: document.getElementById("epByline"),
   ledBannerText: document.getElementById("ledBannerText"),
@@ -105,6 +107,17 @@ const el = {
   linkSpotify: document.getElementById("linkSpotify"),
   linkApple: document.getElementById("linkApple"),
   linkBandcamp: document.getElementById("linkBandcamp"),
+
+  streamModalBackdrop: document.getElementById("streamModalBackdrop"),
+  streamModal: document.getElementById("streamModal"),
+  closeStreamModalBtn: document.getElementById("closeStreamModalBtn"),
+  streamModalArt: document.getElementById("streamModalArt"),
+  streamModalTitle: document.getElementById("streamModalTitle"),
+  streamModalSub: document.getElementById("streamModalSub"),
+  modalLinkSpotify: document.getElementById("modalLinkSpotify"),
+  modalLinkApple: document.getElementById("modalLinkApple"),
+  modalLinkBandcamp: document.getElementById("modalLinkBandcamp"),
+
   toastBanner: document.getElementById("toastBanner")
 };
 
@@ -307,12 +320,20 @@ function hydrateMeta() {
   }
   if (EP_META.coverFrontUrl) {
     el.sleeveImg.src = EP_META.coverFrontUrl;
+    el.streamModalArt.src = EP_META.coverFrontUrl;
+    el.streamModalArt.alt = `${EP_META.title} cover artwork`;
   }
+
+  el.streamModalTitle.textContent = EP_META.title;
+  el.streamModalSub.textContent = `${EP_META.artist} • ${EP_META.subtitle}`;
 
   const linkMap = [
     [el.linkSpotify, EP_META.links.spotify, "Spotify"],
     [el.linkApple, EP_META.links.apple, "Apple Music"],
-    [el.linkBandcamp, EP_META.links.bandcamp, "Bandcamp"]
+    [el.linkBandcamp, EP_META.links.bandcamp, "Bandcamp"],
+    [el.modalLinkSpotify, EP_META.links.spotify, "Spotify"],
+    [el.modalLinkApple, EP_META.links.apple, "Apple Music"],
+    [el.modalLinkBandcamp, EP_META.links.bandcamp, "Bandcamp"]
   ];
 
   linkMap.forEach(([anchor, url, name]) => {
@@ -482,6 +503,32 @@ function closeTicketDrawer() {
   }, 300);
 }
 
+function openStreamModal() {
+  state.streamModalOpen = true;
+  el.streamModalBackdrop.classList.remove("hidden");
+  el.streamModal.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    el.streamModalBackdrop.classList.add("is-open");
+    el.streamModal.classList.add("is-open");
+  });
+  el.streamModal.setAttribute("aria-hidden", "false");
+  el.openStreamModalBtn.setAttribute("aria-expanded", "true");
+}
+
+function closeStreamModal() {
+  state.streamModalOpen = false;
+  el.streamModalBackdrop.classList.remove("is-open");
+  el.streamModal.classList.remove("is-open");
+  el.streamModal.setAttribute("aria-hidden", "true");
+  el.openStreamModalBtn.setAttribute("aria-expanded", "false");
+  setTimeout(() => {
+    if (!state.streamModalOpen) {
+      el.streamModalBackdrop.classList.add("hidden");
+      el.streamModal.classList.add("hidden");
+    }
+  }, 220);
+}
+
 function bindEvents() {
   el.playPauseBtn.addEventListener("click", () => setPlayingState(!state.isPlaying));
 
@@ -538,6 +585,13 @@ function bindEvents() {
   el.closeTicketBtn.addEventListener("click", closeTicketDrawer);
   el.ticketBackdrop.addEventListener("click", closeTicketDrawer);
 
+  el.openStreamModalBtn.addEventListener("click", () => {
+    if (state.streamModalOpen) closeStreamModal();
+    else openStreamModal();
+  });
+  el.closeStreamModalBtn.addEventListener("click", closeStreamModal);
+  el.streamModalBackdrop.addEventListener("click", closeStreamModal);
+
   const setActiveSleeveTab = (mode) => {
     const map = {
       front: [el.sleeveFrontBtn, EP_META.coverFrontUrl],
@@ -577,6 +631,8 @@ function bindEvents() {
       selectStop(state.currentTrackIndex + 1, state.isPlaying);
     } else if (e.code === "ArrowLeft") {
       selectStop(state.currentTrackIndex - 1, state.isPlaying);
+    } else if (e.code === "Escape" && state.streamModalOpen) {
+      closeStreamModal();
     } else if (e.code === "Escape" && state.ticketOpen) {
       closeTicketDrawer();
     }
