@@ -244,6 +244,28 @@ a {
   bottom: 0.75rem;
   right: 1.5rem;
   opacity: 0.92;
+  pointer-events: auto;
+}
+
+.sill-seal-btn {
+  display: block;
+  border-radius: 9999px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.sill-seal-btn:hover {
+  transform: scale(1.06);
+}
+
+.sill-seal-btn:active {
+  transform: scale(0.95);
+}
+
+.sill-seal-btn.is-playing .sill-seal-img {
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.75));
+  transform: scale(1.05);
 }
 
 .sill-seal-img {
@@ -252,6 +274,7 @@ a {
   display: block;
   mix-blend-mode: lighten;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
+  transition: transform 0.18s ease, filter 0.18s ease;
 }
 
 /* =========================================================================
@@ -583,12 +606,14 @@ a {
   position: relative;
   z-index: 30;
   padding: 0 1rem 1.25rem;
+  pointer-events: none;
 }
 
 .console-card {
   max-width: 56rem;
   margin: 0 auto;
   background: var(--bg-panel);
+  pointer-events: auto;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.15);

@@ -14,6 +14,11 @@ export const EP_META = {
   passSerial: "NO. 005-PHLOW-VITALS",
   logoUrl: "./assets/images/cover-front.jpg",
   sealUrl: "./assets/images/seal-str8buttah.jpg",
+  producerTags: [
+    "./assets/audio/teckzillaTAG1.mp3",
+    "./assets/audio/teckzillaTAG2.mp3",
+    "./assets/audio/teckzillaTAG3.mp3"
+  ],
   coverFrontUrl: "./assets/images/cover-front.jpg",
   coverBackUrl: "./assets/images/cover-back.jpg",
   bonusArtUrl: "./assets/images/vitals-alt.jpg",

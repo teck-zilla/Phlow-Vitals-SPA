@@ -43,6 +43,8 @@ const el = {
   windowPhoto: document.getElementById("windowPhoto"),
   cityCanvas: document.getElementById("cityCanvas"),
   visualizerOrb: document.getElementById("visualizerOrb"),
+  str8buttahTagBtn: document.getElementById("str8buttahTagBtn"),
+  sillSealImg: document.getElementById("sillSealImg"),
   logoImg: document.getElementById("logoImg"),
   epTitle: document.getElementById("epTitle"),
   openStreamModalBtn: document.getElementById("openStreamModalBtn"),
@@ -295,6 +297,9 @@ const audioEngine = new LofiAudioEngine({
   },
   onModeChange: (label) => {
     el.audioModeLabel.textContent = label;
+  },
+  onTagPlayChange: (playing) => {
+    el.str8buttahTagBtn?.classList.toggle("is-playing", playing);
   }
 });
 
@@ -319,8 +324,7 @@ function hydrateMeta() {
   }
   if (EP_META.sealUrl) {
     el.sealImg.src = EP_META.sealUrl;
-    const sillSeal = document.getElementById("sillSealImg");
-    if (sillSeal) sillSeal.src = EP_META.sealUrl;
+    if (el.sillSealImg) el.sillSealImg.src = EP_META.sealUrl;
   }
   if (EP_META.coverFrontUrl) {
     el.sleeveImg.src = EP_META.coverFrontUrl;
@@ -608,6 +612,10 @@ function bindEvents() {
   });
   el.closeStreamModalBtn.addEventListener("click", closeStreamModal);
   el.streamModalBackdrop.addEventListener("click", closeStreamModal);
+
+  el.str8buttahTagBtn?.addEventListener("click", () => {
+    audioEngine.playRandomTag(EP_META.producerTags);
+  });
 
   const setActiveSleeveTab = (mode) => {
     const map = {

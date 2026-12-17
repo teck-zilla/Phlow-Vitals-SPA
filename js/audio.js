@@ -5,12 +5,13 @@
  * and falls back to the procedural Rhodes/boom-bap synth if a track has no audioUrl.
  */
 export class LofiAudioEngine {
-  constructor({ state, onProgress, onDuration, onEnded, onModeChange }) {
+  constructor({ state, onProgress, onDuration, onEnded, onModeChange, onTagPlayChange }) {
     this.state = state;
     this.onProgress = onProgress;
     this.onDuration = onDuration;
     this.onEnded = onEnded;
     this.onModeChange = onModeChange;
+    this.onTagPlayChange = onTagPlayChange;
 
     this.ctx = null;
     this.masterGain = null;
@@ -22,6 +23,9 @@ export class LofiAudioEngine {
     this.htmlAudio = new Audio();
     this.htmlAudio.preload = "metadata";
     this.loadedUrl = "";
+
+    this.tagAudio = new Audio();
+    this.tagAudio.preload = "none";
 
     this.stepInterval = null;
     this.pulseInterval = null;
@@ -47,6 +51,10 @@ export class LofiAudioEngine {
       if (!this.loadedUrl) return;
       this.onEnded?.();
     });
+
+    this.tagAudio.addEventListener("play", () => this.onTagPlayChange?.(true));
+    this.tagAudio.addEventListener("pause", () => this.onTagPlayChange?.(false));
+    this.tagAudio.addEventListener("ended", () => this.onTagPlayChange?.(false));
   }
 
   init() {
@@ -142,8 +150,19 @@ export class LofiAudioEngine {
 
   setVolume(val) {
     this.htmlAudio.volume = val;
+    this.tagAudio.volume = val;
     if (!this.isInitialized) return;
     this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+  }
+
+  playRandomTag(tagUrls) {
+    if (!Array.isArray(tagUrls) || tagUrls.length === 0) return;
+    const chosenUrl = tagUrls[Math.floor(Math.random() * tagUrls.length)];
+    this.tagAudio.pause();
+    this.tagAudio.src = chosenUrl;
+    this.tagAudio.currentTime = 0;
+    this.tagAudio.volume = this.state.volume;
+    this.tagAudio.play().catch(() => {});
   }
 
   toggleRain(enabled) {
