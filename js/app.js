@@ -31,6 +31,8 @@ const state = {
   vinylEnabled: true,
   ticketOpen: false,
   streamModalOpen: false,
+  zineModalOpen: false,
+  zinePageIndex: 0,
   linerFlipped: false,
   stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
@@ -123,6 +125,21 @@ const el = {
   modalLinkSpotify: document.getElementById("modalLinkSpotify"),
   modalLinkApple: document.getElementById("modalLinkApple"),
   modalLinkBandcamp: document.getElementById("modalLinkBandcamp"),
+
+  zineModalBackdrop: document.getElementById("zineModalBackdrop"),
+  zineModal: document.getElementById("zineModal"),
+  closeZineModalBtn: document.getElementById("closeZineModalBtn"),
+  zinePageCounter: document.getElementById("zinePageCounter"),
+  zinePageCard: document.getElementById("zinePageCard"),
+  zinePageImg: document.getElementById("zinePageImg"),
+  zineTapPrev: document.getElementById("zineTapPrev"),
+  zineTapNext: document.getElementById("zineTapNext"),
+  zinePageTag: document.getElementById("zinePageTag"),
+  zinePageTitle: document.getElementById("zinePageTitle"),
+  zinePageAnnotation: document.getElementById("zinePageAnnotation"),
+  zinePrevBtn: document.getElementById("zinePrevBtn"),
+  zineNextBtn: document.getElementById("zineNextBtn"),
+  zineDots: document.getElementById("zineDots"),
 
   toastBanner: document.getElementById("toastBanner")
 };
@@ -520,30 +537,98 @@ function closeTicketDrawer() {
   }, 300);
 }
 
-function openStreamModal() {
-  state.streamModalOpen = true;
-  el.streamModalBackdrop.classList.remove("hidden");
-  el.streamModal.classList.remove("hidden");
-  requestAnimationFrame(() => {
-    el.streamModalBackdrop.classList.add("is-open");
-    el.streamModal.classList.add("is-open");
-  });
-  el.streamModal.setAttribute("aria-hidden", "false");
-  el.openStreamModalBtn.setAttribute("aria-expanded", "true");
-}
+function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null) {
+  state[stateKey] = open;
+  if (triggerBtn) triggerBtn.setAttribute("aria-expanded", String(open));
 
-function closeStreamModal() {
-  state.streamModalOpen = false;
-  el.streamModalBackdrop.classList.remove("is-open");
-  el.streamModal.classList.remove("is-open");
-  el.streamModal.setAttribute("aria-hidden", "true");
-  el.openStreamModalBtn.setAttribute("aria-expanded", "false");
+  if (open) {
+    backdrop.classList.remove("hidden");
+    dialog.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      backdrop.classList.add("is-open");
+      dialog.classList.add("is-open");
+    });
+    dialog.setAttribute("aria-hidden", "false");
+    return;
+  }
+
+  backdrop.classList.remove("is-open");
+  dialog.classList.remove("is-open");
+  dialog.setAttribute("aria-hidden", "true");
   setTimeout(() => {
-    if (!state.streamModalOpen) {
-      el.streamModalBackdrop.classList.add("hidden");
-      el.streamModal.classList.add("hidden");
+    if (!state[stateKey]) {
+      backdrop.classList.add("hidden");
+      dialog.classList.add("hidden");
     }
   }, 220);
+}
+
+const openStreamModal = () =>
+  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, true, el.openStreamModalBtn);
+const closeStreamModal = () =>
+  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, false, el.openStreamModalBtn);
+
+function renderZinePage(direction = 0) {
+  const pages = EP_META.zinePages || [];
+  if (pages.length === 0) return;
+
+  const idx = Math.max(0, Math.min(pages.length - 1, state.zinePageIndex));
+  state.zinePageIndex = idx;
+  const page = pages[idx];
+
+  el.zinePageCounter.textContent = `${idx + 1} / ${pages.length}`;
+  el.zinePageTag.textContent = page.tag;
+  el.zinePageTitle.textContent = page.title;
+  el.zinePageAnnotation.textContent = page.annotation;
+  el.zinePageImg.src = page.imageUrl;
+  el.zinePageImg.alt = `${page.tag}: ${page.title}`;
+
+  el.zinePrevBtn.disabled = idx === 0;
+  el.zineNextBtn.disabled = idx === pages.length - 1;
+  el.zineTapPrev.disabled = idx === 0;
+  el.zineTapNext.disabled = idx === pages.length - 1;
+
+  el.zineDots.innerHTML = "";
+  pages.forEach((p, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = `zine-dot-btn${i === idx ? " is-active" : ""}`;
+    dot.title = `${p.tag}: ${p.title}`;
+    dot.setAttribute("aria-label", `Go to zine page ${i + 1}`);
+    dot.addEventListener("click", () => goToZinePage(i));
+    el.zineDots.appendChild(dot);
+  });
+
+  if (direction !== 0) {
+    el.zinePageCard.classList.remove("is-flip-next", "is-flip-prev");
+    void el.zinePageCard.offsetWidth;
+    el.zinePageCard.classList.add(direction > 0 ? "is-flip-next" : "is-flip-prev");
+  }
+
+  // Lightly preload adjacent page image while reader is open
+  const nextPage = pages[idx + 1];
+  if (nextPage?.imageUrl) {
+    const img = new Image();
+    img.src = nextPage.imageUrl;
+  }
+}
+
+function goToZinePage(targetIndex) {
+  const pages = EP_META.zinePages || [];
+  if (targetIndex < 0 || targetIndex >= pages.length || targetIndex === state.zinePageIndex) return;
+  const direction = targetIndex > state.zinePageIndex ? 1 : -1;
+  state.zinePageIndex = targetIndex;
+  renderZinePage(direction);
+}
+
+function openZineModal() {
+  state.zinePageIndex = 0;
+  renderZinePage(0);
+  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, true, el.bonusVaultBox);
+}
+
+function closeZineModal() {
+  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, false, el.bonusVaultBox);
 }
 
 function bindEvents() {
@@ -613,6 +698,14 @@ function bindEvents() {
   el.closeStreamModalBtn.addEventListener("click", closeStreamModal);
   el.streamModalBackdrop.addEventListener("click", closeStreamModal);
 
+  el.bonusVaultBox.addEventListener("click", openZineModal);
+  el.closeZineModalBtn.addEventListener("click", closeZineModal);
+  el.zineModalBackdrop.addEventListener("click", closeZineModal);
+  el.zinePrevBtn.addEventListener("click", () => goToZinePage(state.zinePageIndex - 1));
+  el.zineNextBtn.addEventListener("click", () => goToZinePage(state.zinePageIndex + 1));
+  el.zineTapPrev.addEventListener("click", () => goToZinePage(state.zinePageIndex - 1));
+  el.zineTapNext.addEventListener("click", () => goToZinePage(state.zinePageIndex + 1));
+
   el.str8buttahTagBtn?.addEventListener("click", () => {
     audioEngine.playRandomTag(EP_META.producerTags);
   });
@@ -649,6 +742,13 @@ function bindEvents() {
   });
 
   window.addEventListener("keydown", (e) => {
+    if (state.zineModalOpen) {
+      if (e.code === "Escape") closeZineModal();
+      else if (e.code === "ArrowRight") goToZinePage(state.zinePageIndex + 1);
+      else if (e.code === "ArrowLeft") goToZinePage(state.zinePageIndex - 1);
+      return;
+    }
+
     if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
       e.preventDefault();
       setPlayingState(!state.isPlaying);

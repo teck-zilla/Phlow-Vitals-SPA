@@ -22,7 +22,51 @@ export const EP_META = {
   coverFrontUrl: "./assets/images/cover-front.jpg",
   coverBackUrl: "./assets/images/cover-back.jpg",
   bonusArtUrl: "./assets/images/vitals-alt.jpg",
-  bonusNote: "All 5 stops stamped. Thank you for riding the full VITALS line with Phlow & Teck-Zilla — alternate edition artwork unlocked above.",
+  bonusNote: "All 5 stops stamped. Thank you for riding the full VITALS line with Phlow & Teck-Zilla — click here to open the 7-page Digital Zine.",
+  zinePages: [
+    {
+      tag: "FRONT COVER",
+      title: "PHLOW: VITALS — Collector's Zine",
+      imageUrl: "./assets/images/vitals-alt.jpg",
+      annotation: "[Placeholder annotation: Front cover edition artwork — add your zine intro or dedication note here in js/data.js.]"
+    },
+    {
+      tag: "PAGE 01 / 05",
+      title: "Session Frame 01",
+      imageUrl: "./assets/images/Phlow1.JPG",
+      annotation: "[Placeholder annotation: Add behind-the-scenes shoot notes, photographer credit, or lyric reflection for Photo 1.]"
+    },
+    {
+      tag: "PAGE 02 / 05",
+      title: "Session Frame 02",
+      imageUrl: "./assets/images/Phlow2.JPG",
+      annotation: "[Placeholder annotation: Add creative direction, styling, or studio memory for Photo 2.]"
+    },
+    {
+      tag: "PAGE 03 / 05",
+      title: "Session Frame 03",
+      imageUrl: "./assets/images/Phlow3.JPG",
+      annotation: "[Placeholder annotation: Add visual story or track tie-in note for Photo 3.]"
+    },
+    {
+      tag: "PAGE 04 / 05",
+      title: "Session Frame 04",
+      imageUrl: "./assets/images/Phlow4.JPG",
+      annotation: "[Placeholder annotation: Add candid moment or behind-the-scenes note for Photo 4.]"
+    },
+    {
+      tag: "PAGE 05 / 05",
+      title: "Session Frame 05",
+      imageUrl: "./assets/images/Phlow5.JPG",
+      annotation: "[Placeholder annotation: Add closing frame story or shoutout for Photo 5.]"
+    },
+    {
+      tag: "BACK COVER // TRACKLIST",
+      title: "VITALS EP — Back Cover & Tracklist",
+      imageUrl: "./assets/images/cover-back.jpg",
+      annotation: "[Placeholder annotation: Back cover tracklist & Str8buttah Productions credits — edit in js/data.js.]"
+    }
+  ],
   links: {
     spotify: "",   // Paste your Spotify EP URL here
     apple: "",     // Paste your Apple Music EP URL here

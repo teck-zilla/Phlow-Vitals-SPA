@@ -262,10 +262,14 @@
           </div>
           <div id="passportStamps" class="passport-stamps"></div>
           <p id="passportHint" class="passport-hint">Listen past 75% on all 5 stops to unlock bonus artwork &amp; note.</p>
-          <div id="bonusVaultBox" class="bonus-vault hidden">
-            <span class="bonus-vault-tag">ALL STOPS COMPLETE // BONUS NOTE</span>
-            <p id="bonusVaultNote" class="bonus-vault-note"></p>
-          </div>
+          <button id="bonusVaultBox" type="button" class="bonus-vault hidden" aria-haspopup="dialog"
+            aria-expanded="false" aria-controls="zineModal">
+            <span class="bonus-vault-top">
+              <span class="bonus-vault-tag">ALL STOPS COMPLETE // BONUS NOTE</span>
+              <span class="bonus-vault-cta">Open Zine &rarr;</span>
+            </span>
+            <span id="bonusVaultNote" class="bonus-vault-note"></span>
+          </button>
         </div>
 
         <!-- Liner Notes Flip Card (Front: Phlow, Back: Teck-Zilla) -->
@@ -370,6 +374,55 @@
           <a id="modalLinkApple" href="#apple" class="stream-link">Apple</a>
           <a id="modalLinkBandcamp" href="#bandcamp" class="stream-link is-bandcamp">Bandcamp</a>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Digital Zine Page-Flip Modal (Unlocked & Triggered via Bonus Note) -->
+  <div id="zineModalBackdrop" class="stream-modal-backdrop hidden"></div>
+
+  <div id="zineModal" role="dialog" aria-modal="true" aria-labelledby="zineModalHeading" aria-hidden="true"
+    class="stream-modal hidden">
+    <div class="zine-modal-card">
+      <div class="stream-modal-header">
+        <div>
+          <span class="ticket-kicker">Collector's Digital Zine</span>
+          <h2 id="zineModalHeading" class="stream-modal-title">PHLOW: VITALS // ZINE</h2>
+        </div>
+        <div class="zine-header-right">
+          <span id="zinePageCounter" class="zine-page-counter">1 / 7</span>
+          <button id="closeZineModalBtn" type="button" class="close-ticket-btn" aria-label="Close digital zine">
+            <svg class="icon-md" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="zine-stage">
+        <article id="zinePageCard" class="zine-page-card">
+          <div class="zine-media-frame">
+            <img id="zinePageImg" class="zine-page-img" src="./assets/images/vitals-alt.jpg"
+              alt="VITALS digital zine page" loading="lazy" />
+            <button id="zineTapPrev" type="button" class="zine-tap-zone is-prev" aria-label="Previous zine page"></button>
+            <button id="zineTapNext" type="button" class="zine-tap-zone is-next" aria-label="Next zine page"></button>
+          </div>
+
+          <div class="zine-annotation-box">
+            <div class="zine-annotation-top">
+              <span id="zinePageTag" class="zine-page-tag">FRONT COVER</span>
+              <span class="zine-flip-hint">Use arrows or click page edges</span>
+            </div>
+            <h3 id="zinePageTitle" class="zine-page-title">PHLOW: VITALS — Collector's Zine</h3>
+            <p id="zinePageAnnotation" class="zine-page-annotation"></p>
+          </div>
+        </article>
+      </div>
+
+      <div class="zine-controls">
+        <button id="zinePrevBtn" type="button" class="zine-nav-btn">&larr; Prev</button>
+        <div id="zineDots" class="zine-dots" aria-label="Zine pages"></div>
+        <button id="zineNextBtn" type="button" class="zine-nav-btn">Next &rarr;</button>
       </div>
     </div>
   </div>
