@@ -22,6 +22,31 @@ export class CityCanvasRenderer {
     this.streetPoles = [];
     this.rainDrops = [];
     this.mistClouds = [];
+
+    this.lampGlowSprite = this.#createGlowSprite(110, [
+      [0, "rgba(255, 235, 180, 0.75)"],
+      [0.3, "rgba(251, 191, 36, 0.18)"],
+      [1, "rgba(251, 191, 36, 0)"]
+    ]);
+    this.mistGlowSprite = this.#createGlowSprite(128, [
+      [0, "rgba(255, 255, 255, 0.08)"],
+      [1, "rgba(255, 255, 255, 0)"]
+    ]);
+  }
+
+  #createGlowSprite(size, stops) {
+    const sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const sctx = sprite.getContext("2d");
+    const r = size / 2;
+    const grad = sctx.createRadialGradient(r, r, 2, r, r, r);
+    for (const [offset, color] of stops) {
+      grad.addColorStop(offset, color);
+    }
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, size, size);
+    return sprite;
   }
 
   init() {
@@ -38,8 +63,12 @@ export class CityCanvasRenderer {
   }
 
   resize() {
-    this.width = this.canvas.width = window.innerWidth;
-    this.height = this.canvas.height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.#generateGeometry();
   }
 
@@ -244,18 +273,18 @@ export class CityCanvasRenderer {
       }
     }
 
-    // 5. Mist / Steam
+    // 5. Mist / Steam (using cached radial glow sprite)
     if (targetTheme.steamMist) {
       for (const m of this.mistClouds) {
         m.x -= (state.trainVelocity * 0.5 + m.speed) * dt;
         if (m.x + m.radius < 0) m.x = width + m.radius;
-        const grad = ctx.createRadialGradient(m.x, m.y, 5, m.x, m.y, m.radius);
-        grad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
-        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(
+          this.mistGlowSprite,
+          m.x - m.radius,
+          m.y - m.radius,
+          m.radius * 2,
+          m.radius * 2
+        );
       }
     }
 
@@ -281,14 +310,7 @@ export class CityCanvasRenderer {
       ctx.fillRect(p.x, height * 0.14, 7, height * 0.86);
 
       const lampY = height * 0.36;
-      const lampGrad = ctx.createRadialGradient(p.x + 3, lampY, 2, p.x + 3, lampY, 55);
-      lampGrad.addColorStop(0, "rgba(255, 235, 180, 0.75)");
-      lampGrad.addColorStop(0.3, "rgba(251, 191, 36, 0.18)");
-      lampGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
-      ctx.fillStyle = lampGrad;
-      ctx.beginPath();
-      ctx.arc(p.x + 3, lampY, 55, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.drawImage(this.lampGlowSprite, p.x + 3 - 55, lampY - 55, 110, 110);
     }
 
     // 7. Rain Streaks

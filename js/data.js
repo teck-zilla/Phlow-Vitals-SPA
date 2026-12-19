@@ -12,7 +12,7 @@ export const EP_META = {
   label: "Str8buttah Productions",
   lineCode: "LINE 05",
   passSerial: "NO. 005-PHLOW-VITALS",
-  logoUrl: "./assets/images/cover-front.jpg",
+  logoUrl: "./assets/images/orb-thumb.jpg",
   sealUrl: "./assets/images/seal-str8buttah.jpg",
   producerTags: [
     "./assets/audio/teckzillaTAG1.mp3",

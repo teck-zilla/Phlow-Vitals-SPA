@@ -5,6 +5,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VITALS EP // Vitals 5-Stop Transit Experience</title>
+  <meta name="description"
+    content="Interactive 5-stop transit listening experience for PHLOW — VITALS, produced by Teck-Zilla (Str8buttah Productions)." />
+  <meta property="og:type" content="music.album" />
+  <meta property="og:title" content="VITALS EP // Vitals 5-Stop Transit Experience" />
+  <meta property="og:description"
+    content="Ride the 5-stop transit line for PHLOW — VITALS with synchronized lyrics, liner notes, and unlockable digital zine." />
+  <meta property="og:image" content="./assets/images/cover-front.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="VITALS EP // Vitals 5-Stop Transit Experience" />
+  <meta name="twitter:description"
+    content="Interactive 5-stop transit listening experience for PHLOW — VITALS." />
+  <meta name="twitter:image" content="./assets/images/cover-front.jpg" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/images/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/images/apple-touch-icon.png" />
@@ -19,7 +31,7 @@
 <body class="app-shell">
 
   <!-- Optional Per-Stop Artwork Layer & Parallax Cityscape Canvas -->
-  <img id="windowPhoto" class="window-photo" src="" alt="" aria-hidden="true" />
+  <img id="windowPhoto" class="window-photo is-visible" src="./assets/images/cover-front.jpg" alt="" aria-hidden="true" />
   <canvas id="cityCanvas" class="city-canvas"></canvas>
 
   <!-- Subtle Window Glare & Interior Vignette -->
@@ -45,14 +57,6 @@
         <div class="strap-belt"></div>
         <div class="strap-ring"></div>
       </div>
-
-      <div class="coffee-sill">
-        <button id="str8buttahTagBtn" type="button" class="sill-seal-btn"
-          title="Click to play a random Teck-Zilla tag" aria-label="Play random Str8buttah producer tag">
-          <img id="sillSealImg" class="sill-seal-img" src="./assets/images/seal-str8buttah.jpg"
-            alt="Official Str8buttah Seal" />
-        </button>
-      </div>
     </div>
   </div>
 
@@ -60,7 +64,7 @@
   <header class="top-header">
     <div class="brand-pill">
       <div id="visualizerOrb" class="visualizer-orb">
-        <img id="logoImg" src="./assets/images/cover-front.jpg" alt="VITALS EP artwork" />
+        <img id="logoImg" src="./assets/images/orb-thumb.jpg" alt="VITALS EP artwork" />
       </div>
       <div>
         <div class="brand-title-row">
@@ -142,6 +146,14 @@
 
   <!-- Bottom Transit Route Map & Audio Transport Console -->
   <footer class="console-footer">
+    <div class="coffee-sill">
+      <button id="str8buttahTagBtn" type="button" class="sill-seal-btn"
+        title="Click to play a random Teck-Zilla tag" aria-label="Play random Str8buttah producer tag">
+        <img id="sillSealImg" class="sill-seal-img" src="./assets/images/seal-str8buttah.jpg"
+          alt="Official Str8buttah Seal" />
+      </button>
+    </div>
+
     <div class="console-card">
       <div class="route-section">
         <div class="route-header">
@@ -188,11 +200,19 @@
         </div>
 
         <div class="volume-wrap">
-          <svg class="icon-sm" style="color: #a3a3a3; flex-shrink: 0;" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          </svg>
+          <button id="muteToggleBtn" type="button" class="mute-btn" aria-label="Mute or unmute audio"
+            title="Mute / Unmute">
+            <svg id="volumeOnIcon" class="icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="volumeMutedIcon" class="icon-sm hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
           <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.75" aria-label="Master Volume" />
         </div>
       </div>

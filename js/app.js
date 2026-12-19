@@ -27,6 +27,7 @@ const state = {
   isPlaying: false,
   progressSec: 0,
   volume: 0.75,
+  lastNonZeroVolume: 0.75,
   rainEnabled: false,
   vinylEnabled: true,
   ticketOpen: false,
@@ -74,6 +75,9 @@ const el = {
   progressSlider: document.getElementById("progressSlider"),
   currentTimeEl: document.getElementById("currentTimeEl"),
   durationEl: document.getElementById("durationEl"),
+  muteToggleBtn: document.getElementById("muteToggleBtn"),
+  volumeOnIcon: document.getElementById("volumeOnIcon"),
+  volumeMutedIcon: document.getElementById("volumeMutedIcon"),
   volumeSlider: document.getElementById("volumeSlider"),
 
   rainToggle: document.getElementById("rainToggle"),
@@ -523,6 +527,7 @@ function openTicketDrawer() {
   requestAnimationFrame(() => {
     el.ticketBackdrop.classList.add("is-open");
     el.ticketDrawer.classList.add("is-open");
+    el.closeTicketBtn.focus({ preventScroll: true });
   });
   el.ticketDrawer.setAttribute("aria-hidden", "false");
 }
@@ -532,12 +537,13 @@ function closeTicketDrawer() {
   el.ticketBackdrop.classList.remove("is-open");
   el.ticketDrawer.classList.remove("is-open");
   el.ticketDrawer.setAttribute("aria-hidden", "true");
+  el.openTicketBtn.focus({ preventScroll: true });
   setTimeout(() => {
     if (!state.ticketOpen) el.ticketBackdrop.classList.add("hidden");
   }, 300);
 }
 
-function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null) {
+function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null, closeBtn = null) {
   state[stateKey] = open;
   if (triggerBtn) triggerBtn.setAttribute("aria-expanded", String(open));
 
@@ -547,6 +553,7 @@ function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null) {
     requestAnimationFrame(() => {
       backdrop.classList.add("is-open");
       dialog.classList.add("is-open");
+      closeBtn?.focus({ preventScroll: true });
     });
     dialog.setAttribute("aria-hidden", "false");
     return;
@@ -555,6 +562,7 @@ function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null) {
   backdrop.classList.remove("is-open");
   dialog.classList.remove("is-open");
   dialog.setAttribute("aria-hidden", "true");
+  triggerBtn?.focus({ preventScroll: true });
   setTimeout(() => {
     if (!state[stateKey]) {
       backdrop.classList.add("hidden");
@@ -564,9 +572,9 @@ function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null) {
 }
 
 const openStreamModal = () =>
-  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, true, el.openStreamModalBtn);
+  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, true, el.openStreamModalBtn, el.closeStreamModalBtn);
 const closeStreamModal = () =>
-  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, false, el.openStreamModalBtn);
+  setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, false, el.openStreamModalBtn, el.closeStreamModalBtn);
 
 function renderZinePage(direction = 0) {
   const pages = EP_META.zinePages || [];
@@ -624,11 +632,19 @@ function goToZinePage(targetIndex) {
 function openZineModal() {
   state.zinePageIndex = 0;
   renderZinePage(0);
-  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, true, el.bonusVaultBox);
+  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, true, el.bonusVaultBox, el.closeZineModalBtn);
 }
 
 function closeZineModal() {
-  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, false, el.bonusVaultBox);
+  setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, false, el.bonusVaultBox, el.closeZineModalBtn);
+}
+
+function syncVolumeUI(val) {
+  const isMuted = val <= 0.001;
+  el.volumeSlider.value = String(val);
+  el.volumeOnIcon.classList.toggle("hidden", isMuted);
+  el.volumeMutedIcon.classList.toggle("hidden", !isMuted);
+  el.muteToggleBtn.setAttribute("aria-pressed", String(isMuted));
 }
 
 function bindEvents() {
@@ -662,7 +678,16 @@ function bindEvents() {
 
   el.volumeSlider.addEventListener("input", (e) => {
     state.volume = parseFloat(e.target.value);
+    if (state.volume > 0.001) state.lastNonZeroVolume = state.volume;
+    syncVolumeUI(state.volume);
     audioEngine.setVolume(state.volume);
+  });
+
+  el.muteToggleBtn.addEventListener("click", () => {
+    const nextVol = state.volume > 0.001 ? 0 : (state.lastNonZeroVolume || 0.75);
+    state.volume = nextVol;
+    syncVolumeUI(nextVol);
+    audioEngine.setVolume(nextVol);
   });
 
   el.rainToggle.addEventListener("click", () => {
@@ -749,17 +774,23 @@ function bindEvents() {
       return;
     }
 
-    if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+    if (e.code === "Escape" && state.streamModalOpen) {
+      closeStreamModal();
+      return;
+    }
+    if (e.code === "Escape" && state.ticketOpen) {
+      closeTicketDrawer();
+      return;
+    }
+
+    const activeTag = document.activeElement?.tagName;
+    if (e.code === "Space" && activeTag !== "INPUT" && activeTag !== "BUTTON" && activeTag !== "A") {
       e.preventDefault();
       setPlayingState(!state.isPlaying);
-    } else if (e.code === "ArrowRight") {
+    } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowRight") {
       selectStop(state.currentTrackIndex + 1, state.isPlaying);
-    } else if (e.code === "ArrowLeft") {
+    } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowLeft") {
       selectStop(state.currentTrackIndex - 1, state.isPlaying);
-    } else if (e.code === "Escape" && state.streamModalOpen) {
-      closeStreamModal();
-    } else if (e.code === "Escape" && state.ticketOpen) {
-      closeTicketDrawer();
     }
   });
 }
