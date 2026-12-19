@@ -17,6 +17,9 @@ export class LofiAudioEngine {
     this.masterGain = null;
     this.musicGain = null;
     this.lofiFilter = null;
+    this.analyser = null;
+    this.freqBins = null;
+    this.mediaSource = null;
     this.rainGain = null;
     this.vinylGain = null;
 
@@ -68,13 +71,28 @@ export class LofiAudioEngine {
 
     this.lofiFilter = this.ctx.createBiquadFilter();
     this.lofiFilter.type = "lowpass";
-    this.lofiFilter.frequency.value = 2600;
-    this.lofiFilter.Q.value = 0.7;
+    this.lofiFilter.frequency.value = this.state.cabinMuffled ? 750 : 18000;
+    this.lofiFilter.Q.value = this.state.cabinMuffled ? 1.1 : 0.7;
+
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 64;
+    this.analyser.smoothingTimeConstant = 0.72;
+    this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
 
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.65;
+    this.musicGain.gain.value = 0.9;
     this.musicGain.connect(this.lofiFilter);
-    this.lofiFilter.connect(this.masterGain);
+    this.lofiFilter.connect(this.analyser);
+    this.analyser.connect(this.masterGain);
+
+    try {
+      this.mediaSource = this.ctx.createMediaElementSource(this.htmlAudio);
+      this.mediaSource.connect(this.musicGain);
+      this.htmlAudio.volume = 1;
+    } catch {
+      this.mediaSource = null;
+      this.htmlAudio.volume = this.state.volume;
+    }
 
     this.rainGain = this.ctx.createGain();
     this.rainGain.gain.value = this.state.rainEnabled ? 0.28 : 0.0;
@@ -86,7 +104,7 @@ export class LofiAudioEngine {
     this.vinylGain.connect(this.masterGain);
     this.#startVinylGenerator();
 
-    this.htmlAudio.volume = this.state.volume;
+    this.tagAudio.volume = this.state.volume;
     this.isInitialized = true;
   }
 
@@ -149,10 +167,55 @@ export class LofiAudioEngine {
   }
 
   setVolume(val) {
-    this.htmlAudio.volume = val;
+    if (!this.mediaSource) this.htmlAudio.volume = val;
     this.tagAudio.volume = val;
     if (!this.isInitialized) return;
     this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+  }
+
+  toggleCabinFilter(muffled) {
+    if (!this.isInitialized) return;
+    const t = this.ctx.currentTime;
+    this.lofiFilter.frequency.setTargetAtTime(muffled ? 750 : 18000, t, 0.14);
+    this.lofiFilter.Q.setTargetAtTime(muffled ? 1.1 : 0.7, t, 0.14);
+  }
+
+  getAudioLevel() {
+    if (!this.isInitialized || !this.state.isPlaying || !this.analyser || !this.freqBins) return 0;
+    this.analyser.getByteFrequencyData(this.freqBins);
+    let sum = 0;
+    const bins = Math.min(8, this.freqBins.length);
+    for (let i = 0; i < bins; i++) sum += this.freqBins[i];
+    return Math.min(1, sum / (bins * 210));
+  }
+
+  playTransitChime() {
+    this.init();
+    if (this.ctx.state === "suspended") this.ctx.resume();
+
+    const now = this.ctx.currentTime;
+    const notes = [
+      { freq: 659.25, delay: 0, dur: 0.36 },
+      { freq: 493.88, delay: 0.15, dur: 0.5 }
+    ];
+
+    notes.forEach(({ freq, delay, dur }) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const t0 = now + delay;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.075, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.04);
+    });
   }
 
   playRandomTag(tagUrls) {
@@ -311,12 +374,6 @@ export class LofiAudioEngine {
       }
 
       this.htmlAudio.play().catch(() => {});
-
-      // Subtle beat pulse synced to track BPM so orb & neon glow stay alive
-      const beatMs = (60 / (track.bpm || 80)) * 1000;
-      this.pulseInterval = setInterval(() => {
-        if (this.state.isPlaying) this.state.beatPulse = 0.85;
-      }, beatMs);
       return;
     }
 

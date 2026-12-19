@@ -30,11 +30,15 @@ const state = {
   lastNonZeroVolume: 0.75,
   rainEnabled: false,
   vinylEnabled: true,
+  cabinMuffled: false,
+  cinemaMode: false,
   ticketOpen: false,
   streamModalOpen: false,
   zineModalOpen: false,
   zinePageIndex: 0,
   linerFlipped: false,
+  pointerX: 0,
+  pointerY: 0,
   stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
@@ -84,6 +88,10 @@ const el = {
   rainStatusDot: document.getElementById("rainStatusDot"),
   vinylToggle: document.getElementById("vinylToggle"),
   vinylStatusDot: document.getElementById("vinylStatusDot"),
+  cabinFilterToggle: document.getElementById("cabinFilterToggle"),
+  cabinFilterDot: document.getElementById("cabinFilterDot"),
+  cinemaToggleBtn: document.getElementById("cinemaToggleBtn"),
+  exitCinemaBtn: document.getElementById("exitCinemaBtn"),
 
   openTicketBtn: document.getElementById("openTicketBtn"),
   closeTicketBtn: document.getElementById("closeTicketBtn"),
@@ -307,6 +315,7 @@ const audioEngine = new LofiAudioEngine({
     el.currentTimeEl.textContent = formatTime(currentSec);
     el.progressSlider.value = total ? (currentSec / total) * 100 : 0;
     syncFeaturedLyric(currentSec, true);
+    syncActiveStanza(currentSec);
 
     if (total > 0 && currentSec / total >= 0.75) {
       stampStop(track);
@@ -327,6 +336,10 @@ const audioEngine = new LofiAudioEngine({
 const cityRenderer = new CityCanvasRenderer({
   canvas: el.cityCanvas,
   orbEl: el.visualizerOrb,
+  windowPhotoEl: el.windowPhoto,
+  strapLeftEl: el.strapLeft,
+  strapRightEl: el.strapRight,
+  audioEngine,
   tracks: EP_TRACKS,
   state
 });
@@ -389,7 +402,7 @@ function renderTransitStops() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `stop-btn${isActive ? " is-active" : ""}${isPast ? " is-past" : ""}${isStamped ? " is-stamped" : ""}`;
-    btn.addEventListener("click", () => selectStop(idx, true));
+    btn.addEventListener("click", () => selectStop(idx, true, { playChime: true }));
 
     btn.innerHTML = `
       <span class="stop-btn-num">${track.stopNumber}</span>
@@ -415,6 +428,56 @@ function updateBackdropPhoto(track) {
   }
 }
 
+function renderLyricsSheet(track) {
+  const stanzas = track.lyrics.split(/\n\n+/);
+  const times = track.stanzaTimes || [];
+  el.ticketLyrics.innerHTML = "";
+
+  stanzas.forEach((stanzaText, idx) => {
+    const startSec = times[idx] ?? 0;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lyric-stanza";
+    btn.dataset.time = String(startSec);
+    btn.title = `Jump to ${formatTime(startSec)}`;
+
+    const timeTag = document.createElement("span");
+    timeTag.className = "lyric-time-tag";
+    timeTag.textContent = formatTime(startSec);
+
+    const body = document.createElement("div");
+    body.textContent = stanzaText;
+
+    btn.appendChild(timeTag);
+    btn.appendChild(body);
+    btn.addEventListener("click", () => {
+      state.progressSec = startSec;
+      el.currentTimeEl.textContent = formatTime(startSec);
+      el.progressSlider.value = track.durationSec ? (startSec / track.durationSec) * 100 : 0;
+      syncFeaturedLyric(startSec, false);
+      syncActiveStanza(startSec);
+      if (!state.isPlaying) setPlayingState(true);
+      audioEngine.seek(startSec);
+    });
+    el.ticketLyrics.appendChild(btn);
+  });
+
+  syncActiveStanza(state.progressSec);
+}
+
+function syncActiveStanza(currentSec) {
+  const buttons = el.ticketLyrics.querySelectorAll(".lyric-stanza");
+  if (buttons.length === 0) return;
+  let activeIndex = 0;
+  buttons.forEach((btn, idx) => {
+    const t = parseFloat(btn.dataset.time || "0");
+    if (currentSec >= t) activeIndex = idx;
+  });
+  buttons.forEach((btn, idx) => {
+    btn.classList.toggle("is-current", idx === activeIndex);
+  });
+}
+
 function updateTrackUI() {
   const track = EP_TRACKS[state.currentTrackIndex];
   const totalStops = String(EP_TRACKS.length).padStart(2, "0");
@@ -435,7 +498,7 @@ function updateTrackUI() {
   el.ticketStory.textContent = track.story;
   el.ticketProdNote.textContent = track.productionNote || "";
   setLinerFlipped(false);
-  el.ticketLyrics.textContent = track.lyrics;
+  renderLyricsSheet(track);
 
   el.durationEl.textContent = formatTime(track.durationSec);
   el.currentTimeEl.textContent = formatTime(state.progressSec);
@@ -465,12 +528,16 @@ function setPlayingState(playing) {
   }
 }
 
-function selectStop(index, autoPlay = true, { updateHash = true } = {}) {
+function selectStop(index, autoPlay = true, { updateHash = true, playChime = false } = {}) {
   state.currentTrackIndex = (index + EP_TRACKS.length) % EP_TRACKS.length;
   state.progressSec = 0;
 
   if (updateHash) {
     history.replaceState(null, "", `#stop=${state.currentTrackIndex + 1}`);
+  }
+
+  if (playChime) {
+    audioEngine.playTransitChime();
   }
 
   updateTrackUI();
@@ -501,6 +568,7 @@ setInterval(() => {
 
   state.progressSec += 1;
   syncFeaturedLyric(state.progressSec, true);
+  syncActiveStanza(state.progressSec);
 
   if (track.durationSec > 0 && state.progressSec / track.durationSec >= 0.75) {
     stampStop(track);
@@ -647,6 +715,17 @@ function syncVolumeUI(val) {
   el.muteToggleBtn.setAttribute("aria-pressed", String(isMuted));
 }
 
+function setCinemaMode(enabled) {
+  state.cinemaMode = enabled;
+  document.body.classList.toggle("is-cinema-mode", enabled);
+  el.cinemaToggleBtn.setAttribute("aria-pressed", String(enabled));
+  if (enabled) {
+    el.exitCinemaBtn.focus({ preventScroll: true });
+  } else {
+    el.cinemaToggleBtn.focus({ preventScroll: true });
+  }
+}
+
 function bindEvents() {
   el.playPauseBtn.addEventListener("click", () => setPlayingState(!state.isPlaying));
 
@@ -656,12 +735,12 @@ function bindEvents() {
       audioEngine.seek(0);
       updateTrackUI();
     } else {
-      selectStop(state.currentTrackIndex - 1, state.isPlaying);
+      selectStop(state.currentTrackIndex - 1, state.isPlaying, { playChime: true });
     }
   });
 
   el.nextBtn.addEventListener("click", () => {
-    selectStop(state.currentTrackIndex + 1, state.isPlaying);
+    selectStop(state.currentTrackIndex + 1, state.isPlaying, { playChime: true });
   });
 
   el.progressSlider.addEventListener("input", (e) => {
@@ -670,6 +749,7 @@ function bindEvents() {
     state.progressSec = targetSec;
     el.currentTimeEl.textContent = formatTime(targetSec);
     syncFeaturedLyric(targetSec, false);
+    syncActiveStanza(targetSec);
     if (track.durationSec > 0 && targetSec / track.durationSec >= 0.75) {
       stampStop(track);
     }
@@ -707,6 +787,19 @@ function bindEvents() {
     el.vinylToggle.classList.toggle("is-vinyl-on", state.vinylEnabled);
     el.vinylStatusDot.classList.toggle("is-vinyl-on", state.vinylEnabled);
   });
+
+  el.cabinFilterToggle.addEventListener("click", () => {
+    audioEngine.init();
+    state.cabinMuffled = !state.cabinMuffled;
+    audioEngine.toggleCabinFilter(state.cabinMuffled);
+    el.cabinFilterToggle.setAttribute("aria-pressed", String(state.cabinMuffled));
+    el.cabinFilterToggle.classList.toggle("is-cabin-on", state.cabinMuffled);
+    el.cabinFilterDot.classList.toggle("is-cabin-on", state.cabinMuffled);
+    showToast(state.cabinMuffled ? "Cabin Filter ON (muffled train car EQ)" : "Cabin Filter OFF (open window)");
+  });
+
+  el.cinemaToggleBtn.addEventListener("click", () => setCinemaMode(!state.cinemaMode));
+  el.exitCinemaBtn.addEventListener("click", () => setCinemaMode(false));
 
   el.openTicketBtn.addEventListener("click", openTicketDrawer);
   el.closeTicketBtn.addEventListener("click", closeTicketDrawer);
@@ -756,7 +849,39 @@ function bindEvents() {
   el.drawerShareBtn.addEventListener("click", shareCurrentStop);
 
   el.copyLyricsBtn.addEventListener("click", () => {
-    copyText(el.ticketLyrics.textContent, "Lyrics copied to clipboard");
+    copyText(EP_TRACKS[state.currentTrackIndex].lyrics, "Lyrics copied to clipboard");
+  });
+
+  // Pointer parallax & interactive condensation rain wipe
+  let isWiping = false;
+  window.addEventListener("pointerdown", (e) => {
+    if (e.target === el.cityCanvas || state.cinemaMode) {
+      isWiping = true;
+      cityRenderer.wipeFog(e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener("pointerup", () => {
+    isWiping = false;
+  });
+  window.addEventListener("pointermove", (e) => {
+    const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+    state.pointerX = Math.max(-1, Math.min(1, nx));
+    state.pointerY = Math.max(-1, Math.min(1, ny));
+
+    if (isWiping || (e.target === el.cityCanvas && e.buttons === 1)) {
+      cityRenderer.wipeFog(e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener("mouseleave", () => {
+    isWiping = false;
+    state.pointerX = 0;
+    state.pointerY = 0;
+  });
+  window.addEventListener("deviceorientation", (e) => {
+    if (e.gamma == null || e.beta == null) return;
+    state.pointerX = Math.max(-1, Math.min(1, e.gamma / 30));
+    state.pointerY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
   });
 
   window.addEventListener("hashchange", () => {
@@ -783,14 +908,22 @@ function bindEvents() {
       return;
     }
 
+    if (e.code === "Escape" && state.cinemaMode) {
+      setCinemaMode(false);
+      return;
+    }
+
     const activeTag = document.activeElement?.tagName;
-    if (e.code === "Space" && activeTag !== "INPUT" && activeTag !== "BUTTON" && activeTag !== "A") {
+    if (e.code === "KeyF" && !state.streamModalOpen && !state.ticketOpen && activeTag !== "INPUT") {
+      e.preventDefault();
+      setCinemaMode(!state.cinemaMode);
+    } else if (e.code === "Space" && activeTag !== "INPUT" && activeTag !== "BUTTON" && activeTag !== "A") {
       e.preventDefault();
       setPlayingState(!state.isPlaying);
     } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowRight") {
-      selectStop(state.currentTrackIndex + 1, state.isPlaying);
+      selectStop(state.currentTrackIndex + 1, state.isPlaying, { playChime: true });
     } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowLeft") {
-      selectStop(state.currentTrackIndex - 1, state.isPlaying);
+      selectStop(state.currentTrackIndex - 1, state.isPlaying, { playChime: true });
     }
   });
 }

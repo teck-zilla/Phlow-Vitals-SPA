@@ -95,6 +95,7 @@ export const EP_TRACKS = [
       { time: 122, text: "\"Stance like a rebel with a cause and a mindset aimed at the goal...\"" },
       { time: 162, text: "\"God guides me on this path — they ask what it takes to survive like breathing was the issue.\"" }
     ],
+    stanzaTimes: [0, 62, 124],
     story: "Artery is really me checking what is still running through me. I was thinking about where I am now, where I started, and whether I still have the same fire that got me through everything in the first place. The beat brought a lot of that emotion up and the writing was me trying to put it into words. I think by the end I realise that a lot has changed, but the thing that keeps me going is still very much there.",
     productionNote: "I made this beat (originally titled Jean Grey) for an X-Men 97-themed beat tape that I might never put out, but also gave it to Phlow to see what she could do with it. This was my attempt at creating the most moody and gloomy soundscape ever. I toned down my usual thick drums for a more subtle lofi feel and used a lot of layered sounds and filtering effects to create an ethereal and suspenseful ambiance.",
     lyrics: `With every lyric, I've been asking the people to feel the soul in me
@@ -169,6 +170,7 @@ They ask me what it takes to survive like breathing was the issue`,
       { time: 52, text: "\"I never really settled for ceilings — it's the pressure made me fast...\"" },
       { time: 78, text: "\"I've been cool, stayed low, never said much — this the proof, yeah you know.\"" }
     ],
+    stanzaTimes: [0, 8, 18, 28, 40, 54, 68, 82],
     story: "Baseline was a complete freestyle, so it is probably the closest thing on the project to me at my default setting. I was not reaching for an idea or really trying to prove anything. It is almost like checking my reading before I am fully switched on. If you wake me up, put a beat on and ask me to rap, this is somewhere close to my baseline.",
     productionNote: "This is one of my 80s music-inspired beats I made for a concept project. Here, I used a rich guitar riff with pulsating basslines and a thick drum groove. I won’t necessarily term this beat as lofi in the strict sense, but it works with the rest of the tracks and doesn't sound out of place.",
     lyrics: `Yeah yeah
@@ -249,6 +251,7 @@ This the proof yeah, you know`,
       { time: 64, text: "\"I'm calm, collected, eye of the storm — my mind's protected...\"" },
       { time: 98, text: "\"I been real lost, but many times I still find my way back...\"" }
     ],
+    stanzaTimes: [0, 14, 34, 42, 56, 72, 88, 104, 118],
     story: "Blast Off is really about what happens once I get going again. I might take some time away, life might get busy and I might feel disconnected from music for a bit, but once I reconnect with it, the acceleration is quite quick. I remember what I love about it and that confidence starts coming back. So Blast Off is that point in the project where the energy kicks back in and I start moving.",
     productionNote: `I really can’t remember when exactly I made this, but I do remember we recorded this at the same time we were recording the Hard Shell Soft Center album, and it was one of the two tracks (the second being “Ok Ok”).
 
@@ -370,6 +373,7 @@ But watch me blast off`,
       { time: 168, text: "\"I've been running, searchin' out for peace — I've been grown, you know it...\"" },
       { time: 218, text: "\"Nah I feel I'm whole again — spit until they know I'm on to them.\"" }
     ],
+    stanzaTimes: [0, 22, 52, 82, 112, 148, 174, 202, 232],
     story: "Read Me is probably one of the most unfiltered readings on the project. It was mostly a freestyle and the instrumental brought up a lot of what I was feeling at the time before I had even decided what the song was going to be about. I was trying to push through things in music and in life, and I think you can hear that in it. It catches me somewhere in the fog, not quite through it yet, but still trying to find my way towards the other side.",
     productionNote: `I made this beat originally for my ex-girlfriend (the original title was in her name and all), but after we broke up, I came across the beat again and didn’t want it to go to waste, so I sent it to Phlow.
 
@@ -491,6 +495,7 @@ La la la la la la la la la la la`,
       { time: 88, text: "\"The last of any breed — that's timing and precision, guy just chill...\"" },
       { time: 136, text: "\"Back in 2016 all I did was rhyming — now it paints the pain upon a canvas.\"" }
     ],
+    stanzaTimes: [0, 28, 72, 98, 140],
     story: "Ok Ok is me checking in with who I am now and noticing what has changed versus what is still intact. I am older, I move differently; I see certain things differently, and life looks very different from when I first started rapping. But the instinct to write, the confidence in what I can do and the way I naturally approach rap are all still there. I think it is me recognising that I have changed without necessarily losing the parts of myself that matter to me.",
     productionNote: "One of the early tracks we did, but at the time the track didn’t have a project attached to it. It’s quite a simple beat with a looming pad, prominent bassline and a solid drum with an off-beat groove to match. The verses and chorus don’t vary too much, as the idea of simplicity was at the forefront of the project.",
     lyrics: `Okay okay gimme space

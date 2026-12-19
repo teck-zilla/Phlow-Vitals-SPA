@@ -4,10 +4,14 @@
  * over an optional background artwork photo layer, and pauses when the tab is hidden.
  */
 export class CityCanvasRenderer {
-  constructor({ canvas, orbEl, tracks, state }) {
+  constructor({ canvas, orbEl, windowPhotoEl, strapLeftEl, strapRightEl, audioEngine, tracks, state }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.orbEl = orbEl;
+    this.windowPhotoEl = windowPhotoEl;
+    this.strapLeftEl = strapLeftEl;
+    this.strapRightEl = strapRightEl;
+    this.audioEngine = audioEngine;
     this.tracks = tracks;
     this.state = state;
 
@@ -15,6 +19,14 @@ export class CityCanvasRenderer {
     this.height = 0;
     this.rafId = null;
     this.lastFrameTime = performance.now();
+    this.smoothPointerX = 0;
+    this.smoothPointerY = 0;
+    this.fogFrameCounter = 0;
+
+    this.fogCanvas = document.createElement("canvas");
+    this.fogCtx = this.fogCanvas.getContext("2d");
+    this.fogScale = 0.5;
+    this.isFogActive = false;
 
     this.stars = [];
     this.farSkyline = [];
@@ -69,7 +81,36 @@ export class CityCanvasRenderer {
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    this.fogCanvas.width = Math.max(1, Math.round(this.width * this.fogScale));
+    this.fogCanvas.height = Math.max(1, Math.round(this.height * this.fogScale));
+    if (this.isFogActive) this.#seedFog();
+
     this.#generateGeometry();
+  }
+
+  #seedFog() {
+    this.fogCtx.clearRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+    this.fogCtx.fillStyle = "rgba(185, 205, 230, 0.24)";
+    this.fogCtx.fillRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+  }
+
+  wipeFog(clientX, clientY) {
+    if (!this.isFogActive) return;
+    const x = clientX * this.fogScale;
+    const y = clientY * this.fogScale;
+    const r = 34;
+
+    this.fogCtx.save();
+    this.fogCtx.globalCompositeOperation = "destination-out";
+    const grad = this.fogCtx.createRadialGradient(x, y, 4, x, y, r);
+    grad.addColorStop(0, "rgba(0, 0, 0, 0.92)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    this.fogCtx.fillStyle = grad;
+    this.fogCtx.beginPath();
+    this.fogCtx.arc(x, y, r, 0, Math.PI * 2);
+    this.fogCtx.fill();
+    this.fogCtx.restore();
   }
 
   start() {
@@ -193,9 +234,31 @@ export class CityCanvasRenderer {
     const targetVelocity = state.isPlaying ? 2.4 * targetTheme.speedMultiplier : 0.12;
     state.trainVelocity = this.#lerp(state.trainVelocity, targetVelocity, 0.04 * dt);
 
-    state.beatPulse = Math.max(0, state.beatPulse - 0.06 * dt);
+    const liveAudioLevel = this.audioEngine?.getAudioLevel() || 0;
+    if (liveAudioLevel > 0.04) {
+      state.beatPulse = Math.max(state.beatPulse * 0.85, liveAudioLevel);
+    } else {
+      state.beatPulse = Math.max(0, state.beatPulse - 0.06 * dt);
+    }
+
     if (this.orbEl) {
-      this.orbEl.style.transform = `scale(${1 + state.beatPulse * 0.1})`;
+      this.orbEl.style.transform = `scale(${1 + state.beatPulse * 0.14})`;
+    }
+
+    // Subtle pointer / gyro parallax on window photo & hanging straps
+    this.smoothPointerX = this.#lerp(this.smoothPointerX, state.pointerX || 0, 0.08 * dt);
+    this.smoothPointerY = this.#lerp(this.smoothPointerY, state.pointerY || 0, 0.08 * dt);
+    const px = this.smoothPointerX;
+    const py = this.smoothPointerY;
+
+    if (this.windowPhotoEl) {
+      this.windowPhotoEl.style.transform = `translate3d(${(-px * 10).toFixed(1)}px, ${(-py * 7).toFixed(1)}px, 0) scale(1.04)`;
+    }
+    if (this.strapLeftEl) {
+      this.strapLeftEl.style.marginLeft = `${(px * 7).toFixed(1)}px`;
+    }
+    if (this.strapRightEl) {
+      this.strapRightEl.style.marginRight = `${(-px * 7).toFixed(1)}px`;
     }
 
     // 1. Sky Wash (semi-transparent if a backdrop photo is active)
@@ -313,8 +376,24 @@ export class CityCanvasRenderer {
       ctx.drawImage(this.lampGlowSprite, p.x + 3 - 55, lampY - 55, 110, 110);
     }
 
-    // 7. Rain Streaks
+    // 7. Rain Condensation Fog (wipeable) + Rain Streaks
     const effectiveRain = state.rainEnabled ? Math.max(cur.rainIntensity, 85) : cur.rainIntensity;
+    if (effectiveRain > 20) {
+      if (!this.isFogActive) {
+        this.isFogActive = true;
+        this.#seedFog();
+      }
+      this.fogFrameCounter++;
+      if (this.fogFrameCounter % 4 === 0) {
+        this.fogCtx.fillStyle = "rgba(185, 205, 230, 0.008)";
+        this.fogCtx.fillRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+      }
+      ctx.drawImage(this.fogCanvas, 0, 0, width, height);
+    } else if (this.isFogActive) {
+      this.isFogActive = false;
+      this.fogCtx.clearRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+    }
+
     if (effectiveRain > 2) {
       const dropCount = Math.min(this.rainDrops.length, Math.floor(effectiveRain * 1.6));
       const windSlant = -2.2 - state.trainVelocity * 1.3;

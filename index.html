@@ -107,6 +107,29 @@
         <span id="vinylStatusDot" class="status-dot is-vinyl-on"></span>
       </button>
 
+      <button id="cabinFilterToggle" type="button" aria-pressed="false" class="ambient-btn"
+        title="Toggle muffled train cabin audio filter">
+        <svg class="icon-sm" style="color: #fb7185;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 12h3m3-5v10m3-14v18m3-13v8m3-5v2m3-1h0" />
+        </svg>
+        <span class="ambient-label">Cabin</span>
+        <span id="cabinFilterDot" class="status-dot"></span>
+      </button>
+
+      <button id="cinemaToggleBtn" type="button" aria-pressed="false" class="ambient-btn"
+        title="Window-Gaze Cinema Mode (F)">
+        <svg class="icon-sm" style="color: #c4b5fd;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+        <span class="ambient-label">Cinema</span>
+      </button>
+
       <button id="openTicketBtn" type="button" class="ticket-trigger-btn">
         <svg class="icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round"
@@ -327,13 +350,13 @@
         <!-- Lyrics -->
         <div>
           <div class="section-label-row">
-            <h5 class="section-kicker">Lyrics Sheet</h5>
+            <h5 class="section-kicker">Lyrics Sheet <span class="lyrics-tap-hint">&bull; Tap verse to seek</span></h5>
             <div class="drawer-inline-actions">
               <button id="drawerShareBtn" type="button" class="copy-lyrics-btn">Share Stop</button>
               <button id="copyLyricsBtn" type="button" class="copy-lyrics-btn">Copy Lyrics</button>
             </div>
           </div>
-          <pre id="ticketLyrics" class="lyrics-sheet"></pre>
+          <div id="ticketLyrics" class="lyrics-sheet" aria-label="Interactive lyrics sheet"></div>
         </div>
 
         <!-- Streaming Links -->
@@ -446,6 +469,10 @@
       </div>
     </div>
   </div>
+
+  <button id="exitCinemaBtn" type="button" class="exit-cinema-btn" title="Exit Cinema Mode (F)">
+    Exit Cinema (F)
+  </button>
 
   <div id="toastBanner" class="toast-banner">Notification</div>
 
