@@ -166,6 +166,15 @@ function showToast(msg) {
   }, 2400);
 }
 
+function trackEvent(name, data) {
+  if (typeof window.va !== "function") return;
+  try {
+    window.va("event", data ? { name, data } : { name });
+  } catch {
+    // Ignore analytics errors
+  }
+}
+
 function formatTime(sec) {
   const safe = Math.max(0, Math.floor(sec || 0));
   const m = Math.floor(safe / 60);
@@ -250,12 +259,14 @@ async function shareCurrentStop() {
   if (navigator.share) {
     try {
       await navigator.share({ title, text, url });
+      trackEvent("share_stop", { stop: track.stopNumber, title: track.title, method: "native" });
       return;
     } catch (err) {
       if (err?.name === "AbortError") return;
     }
   }
   await copyText(url, `Link for Stop ${track.stopNumber} copied`);
+  trackEvent("share_stop", { stop: track.stopNumber, title: track.title, method: "clipboard" });
 }
 
 function renderPassport() {
@@ -294,6 +305,7 @@ function stampStop(track) {
   renderTransitStops();
 
   const completedAll = EP_TRACKS.every((t) => state.stampedStops.has(t.stopNumber));
+  trackEvent(completedAll ? "all_stops_stamped" : "stamp_completed", { stop: track.stopNumber, title: track.title });
   showToast(
     completedAll
       ? "All 5 stops stamped! Bonus artwork unlocked in Lyrics & Pass"
@@ -538,6 +550,8 @@ function selectStop(index, autoPlay = true, { updateHash = true, playChime = fal
 
   if (playChime) {
     audioEngine.playTransitChime();
+    const activeTrack = EP_TRACKS[state.currentTrackIndex];
+    trackEvent("select_stop", { stop: activeTrack.stopNumber, title: activeTrack.title });
   }
 
   updateTrackUI();
@@ -591,6 +605,7 @@ function setLinerFlipped(flipped) {
 
 function openTicketDrawer() {
   state.ticketOpen = true;
+  trackEvent("open_pass", { stop: EP_TRACKS[state.currentTrackIndex].stopNumber });
   el.ticketBackdrop.classList.remove("hidden");
   requestAnimationFrame(() => {
     el.ticketBackdrop.classList.add("is-open");
@@ -639,8 +654,10 @@ function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null, close
   }, 220);
 }
 
-const openStreamModal = () =>
+const openStreamModal = () => {
+  trackEvent("open_stream_modal");
   setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, true, el.openStreamModalBtn, el.closeStreamModalBtn);
+};
 const closeStreamModal = () =>
   setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, false, el.openStreamModalBtn, el.closeStreamModalBtn);
 
@@ -700,6 +717,7 @@ function goToZinePage(targetIndex) {
 function openZineModal() {
   state.zinePageIndex = 0;
   renderZinePage(0);
+  trackEvent("open_zine");
   setModalOpen("zineModalOpen", el.zineModalBackdrop, el.zineModal, true, el.bonusVaultBox, el.closeZineModalBtn);
 }
 
@@ -825,6 +843,7 @@ function bindEvents() {
   el.zineTapNext.addEventListener("click", () => goToZinePage(state.zinePageIndex + 1));
 
   el.str8buttahTagBtn?.addEventListener("click", () => {
+    trackEvent("play_producer_tag");
     audioEngine.playRandomTag(EP_META.producerTags);
   });
 

@@ -1991,3 +1991,72 @@ input[type="range"]::-moz-range-thumb {
     width: 5.5rem;
   }
 }
+
+/* Short / Mobile Landscape Viewports (enable scrolling + compact framing) */
+@media (max-height: 560px) {
+  html {
+    height: auto;
+    overflow-x: hidden;
+  }
+
+  body.app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.9rem;
+  }
+
+  .city-canvas {
+    touch-action: pan-y;
+  }
+
+  .cabin-frame {
+    border-width: 10px;
+  }
+
+  .cabin-seal {
+    border-radius: 1rem;
+  }
+
+  .led-sign,
+  .strap {
+    display: none;
+  }
+
+  .top-header {
+    padding: 1rem 1.5rem 0;
+  }
+
+  .track-hero {
+    flex: 0 0 auto;
+    padding: 0.5rem 1.5rem;
+  }
+
+  .track-title {
+    font-size: 1.85rem;
+  }
+
+  .track-subtitle {
+    font-size: 0.875rem;
+  }
+
+  .lyric-callout {
+    margin-top: 0.65rem;
+  }
+
+  .console-footer {
+    padding: 0 1.5rem 1.25rem;
+  }
+
+  .console-card {
+    padding: 0.9rem 1rem;
+  }
+
+  .stream-modal-card,
+  .zine-modal-card {
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+}
