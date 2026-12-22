@@ -28,43 +28,55 @@ export const EP_META = {
       tag: "FRONT COVER",
       title: "PHLOW: VITALS — Collector's Zine",
       imageUrl: "./assets/images/vitals-alt.jpg",
-      annotation: "[Placeholder annotation: Front cover edition artwork — add your zine intro or dedication note here in js/data.js.]"
+      annotation: `A vignette of pictures chronicling different eras of my music journey.
+I hope you find them interesting enough to share and keep.`
     },
     {
       tag: "PAGE 01 / 05",
       title: "Session Frame 01",
       imageUrl: "./assets/images/Phlow1.JPG",
-      annotation: "[Placeholder annotation: Add behind-the-scenes shoot notes, photographer credit, or lyric reflection for Photo 1.]"
+      annotation: `Shot by Ladan
+Photoshoot for Asuai Vol. 2`
     },
     {
       tag: "PAGE 02 / 05",
       title: "Session Frame 02",
       imageUrl: "./assets/images/Phlow2.JPG",
-      annotation: "[Placeholder annotation: Add creative direction, styling, or studio memory for Photo 2.]"
+      annotation: `Shot by Ladan
+Photoshoot for Asuai Vol. 2
+Gear by Aerosoul Ltd.
+Only a handful of the pictures ended up in the final artwork for the project`
     },
     {
       tag: "PAGE 03 / 05",
       title: "Session Frame 03",
       imageUrl: "./assets/images/Phlow3.JPG",
-      annotation: "[Placeholder annotation: Add visual story or track tie-in note for Photo 3.]"
+      annotation: `Shot by Mr Xi
+My very first photoshoot for my debut EP, 'Mind Body and Phlow.'`
     },
     {
       tag: "PAGE 04 / 05",
       title: "Session Frame 04",
       imageUrl: "./assets/images/Phlow4.JPG",
-      annotation: "[Placeholder annotation: Add candid moment or behind-the-scenes note for Photo 4.]"
+      annotation: `Shot by Ladan
+Photoshoot for Asuai Vol. 2
+Just me playing around with Teck's Nunchucks`
     },
     {
       tag: "PAGE 05 / 05",
       title: "Session Frame 05",
       imageUrl: "./assets/images/Phlow5.JPG",
-      annotation: "[Placeholder annotation: Add closing frame story or shoutout for Photo 5.]"
+      annotation: `Shot by Mr Xi
+Bear with me; this was years ago and a different time when I first started getting into the music game`
     },
     {
       tag: "BACK COVER // TRACKLIST",
       title: "VITALS EP — Back Cover & Tracklist",
       imageUrl: "./assets/images/cover-back.jpg",
-      annotation: "[Placeholder annotation: Back cover tracklist & Str8buttah Productions credits — edit in js/data.js.]"
+      annotation: `Writer: Phlow
+Music Production: Teck-Zilla
+Recording engineers: Teck-Zilla and Phlow
+Mixing and mastering engineer: Teck-Zilla`
     }
   ],
   links: {
