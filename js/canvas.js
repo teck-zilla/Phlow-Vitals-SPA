@@ -27,6 +27,7 @@ export class CityCanvasRenderer {
     this.fogCtx = this.fogCanvas.getContext("2d");
     this.fogScale = 0.5;
     this.isFogActive = false;
+    this.fogOpacity = 0;
 
     this.stars = [];
     this.farSkyline = [];
@@ -96,7 +97,7 @@ export class CityCanvasRenderer {
   }
 
   wipeFog(clientX, clientY) {
-    if (!this.isFogActive) return;
+    if (!this.state.blastOffFxActive || !this.isFogActive) return;
     const x = clientX * this.fogScale;
     const y = clientY * this.fogScale;
     const r = 34;
@@ -245,9 +246,11 @@ export class CityCanvasRenderer {
       this.orbEl.style.transform = `scale(${1 + state.beatPulse * 0.14})`;
     }
 
-    // Subtle pointer / gyro parallax on window photo & hanging straps
-    this.smoothPointerX = this.#lerp(this.smoothPointerX, state.pointerX || 0, 0.08 * dt);
-    this.smoothPointerY = this.#lerp(this.smoothPointerY, state.pointerY || 0, 0.08 * dt);
+    // Subtle pointer / gyro parallax (gated on 50% of Blast Off, smoothly resets to 0)
+    const targetPx = state.blastOffFxActive ? (state.pointerX || 0) : 0;
+    const targetPy = state.blastOffFxActive ? (state.pointerY || 0) : 0;
+    this.smoothPointerX = this.#lerp(this.smoothPointerX, targetPx, 0.08 * dt);
+    this.smoothPointerY = this.#lerp(this.smoothPointerY, targetPy, 0.08 * dt);
     const px = this.smoothPointerX;
     const py = this.smoothPointerY;
 
@@ -255,10 +258,10 @@ export class CityCanvasRenderer {
       this.windowPhotoEl.style.transform = `translate3d(${(-px * 10).toFixed(1)}px, ${(-py * 7).toFixed(1)}px, 0) scale(1.04)`;
     }
     if (this.strapLeftEl) {
-      this.strapLeftEl.style.marginLeft = `${(px * 7).toFixed(1)}px`;
+      this.strapLeftEl.style.translate = `${(px * 7).toFixed(1)}px 0`;
     }
     if (this.strapRightEl) {
-      this.strapRightEl.style.marginRight = `${(-px * 7).toFixed(1)}px`;
+      this.strapRightEl.style.translate = `${(-px * 7).toFixed(1)}px 0`;
     }
 
     // 1. Sky Wash (semi-transparent if a backdrop photo is active)
@@ -376,24 +379,35 @@ export class CityCanvasRenderer {
       ctx.drawImage(this.lampGlowSprite, p.x + 3 - 55, lampY - 55, 110, 110);
     }
 
-    // 7. Rain Condensation Fog (wipeable) + Rain Streaks
-    const effectiveRain = state.rainEnabled ? Math.max(cur.rainIntensity, 85) : cur.rainIntensity;
-    if (effectiveRain > 20) {
+    // 7. Wipeable Condensation Fog (gated on >= 50% of Blast Off) + Rain Streaks
+    if (state.blastOffFxActive) {
       if (!this.isFogActive) {
         this.isFogActive = true;
         this.#seedFog();
       }
+      this.fogOpacity = this.#lerp(this.fogOpacity, 1, 0.03 * dt);
       this.fogFrameCounter++;
       if (this.fogFrameCounter % 4 === 0) {
         this.fogCtx.fillStyle = "rgba(185, 205, 230, 0.008)";
         this.fogCtx.fillRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
       }
-      ctx.drawImage(this.fogCanvas, 0, 0, width, height);
     } else if (this.isFogActive) {
-      this.isFogActive = false;
-      this.fogCtx.clearRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+      this.fogOpacity = this.#lerp(this.fogOpacity, 0, 0.06 * dt);
+      if (this.fogOpacity < 0.01) {
+        this.fogOpacity = 0;
+        this.isFogActive = false;
+        this.fogCtx.clearRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+      }
     }
 
+    if (this.fogOpacity > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = this.fogOpacity;
+      ctx.drawImage(this.fogCanvas, 0, 0, width, height);
+      ctx.restore();
+    }
+
+    const effectiveRain = state.rainEnabled ? Math.max(cur.rainIntensity, 85) : cur.rainIntensity;
     if (effectiveRain > 2) {
       const dropCount = Math.min(this.rainDrops.length, Math.floor(effectiveRain * 1.6));
       const windSlant = -2.2 - state.trainVelocity * 1.3;

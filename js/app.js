@@ -39,6 +39,8 @@ const state = {
   linerFlipped: false,
   pointerX: 0,
   pointerY: 0,
+  blastOffFxActive: false,
+  blastOffFxNotified: false,
   stampedStops: loadStampedStops(),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
@@ -313,6 +315,29 @@ function stampStop(track) {
   );
 }
 
+function syncTrackProgressEffects(track, currentSec, totalSec, animateLyric = true) {
+  syncFeaturedLyric(currentSec, animateLyric);
+  syncActiveStanza(currentSec);
+
+  const ratio = totalSec > 0 ? currentSec / totalSec : 0;
+  if (ratio >= 0.75) {
+    stampStop(track);
+  }
+
+  const shouldEnableFx = track.slug === "blast-off" && ratio >= 0.5;
+  if (shouldEnableFx && !state.blastOffFxActive) {
+    state.blastOffFxActive = true;
+    if (!state.blastOffFxNotified) {
+      state.blastOffFxNotified = true;
+      showToast("50% of Blast Off — window condensation & parallax active");
+    }
+  } else if (!shouldEnableFx && state.blastOffFxActive) {
+    state.blastOffFxActive = false;
+    state.pointerX = 0;
+    state.pointerY = 0;
+  }
+}
+
 const audioEngine = new LofiAudioEngine({
   state,
   onDuration: (duration) => {
@@ -326,12 +351,7 @@ const audioEngine = new LofiAudioEngine({
     state.progressSec = currentSec;
     el.currentTimeEl.textContent = formatTime(currentSec);
     el.progressSlider.value = total ? (currentSec / total) * 100 : 0;
-    syncFeaturedLyric(currentSec, true);
-    syncActiveStanza(currentSec);
-
-    if (total > 0 && currentSec / total >= 0.75) {
-      stampStop(track);
-    }
+    syncTrackProgressEffects(track, currentSec, total, true);
   },
   onEnded: () => {
     stampStop(EP_TRACKS[state.currentTrackIndex]);
@@ -466,8 +486,7 @@ function renderLyricsSheet(track) {
       state.progressSec = startSec;
       el.currentTimeEl.textContent = formatTime(startSec);
       el.progressSlider.value = track.durationSec ? (startSec / track.durationSec) * 100 : 0;
-      syncFeaturedLyric(startSec, false);
-      syncActiveStanza(startSec);
+      syncTrackProgressEffects(track, startSec, track.durationSec, false);
       if (!state.isPlaying) setPlayingState(true);
       audioEngine.seek(startSec);
     });
@@ -498,7 +517,6 @@ function updateTrackUI() {
   el.stopTimeBadge.textContent = track.timeOfNight;
   el.trackTitle.textContent = track.title;
   el.trackSubtitle.textContent = track.subtitle;
-  syncFeaturedLyric(state.progressSec, false);
 
   el.ledBannerText.textContent =
     `${EP_META.lineCode} // STOP ${track.stopNumber}: ${track.title.toUpperCase()} — ${track.timeOfNight}`;
@@ -511,6 +529,7 @@ function updateTrackUI() {
   el.ticketProdNote.textContent = track.productionNote || "";
   setLinerFlipped(false);
   renderLyricsSheet(track);
+  syncTrackProgressEffects(track, state.progressSec, track.durationSec, false);
 
   el.durationEl.textContent = formatTime(track.durationSec);
   el.currentTimeEl.textContent = formatTime(state.progressSec);
@@ -581,12 +600,7 @@ setInterval(() => {
   if (track.audioUrl?.trim()) return;
 
   state.progressSec += 1;
-  syncFeaturedLyric(state.progressSec, true);
-  syncActiveStanza(state.progressSec);
-
-  if (track.durationSec > 0 && state.progressSec / track.durationSec >= 0.75) {
-    stampStop(track);
-  }
+  syncTrackProgressEffects(track, state.progressSec, track.durationSec, true);
 
   if (state.progressSec >= track.durationSec) {
     advanceTrack();
@@ -766,11 +780,7 @@ function bindEvents() {
     const targetSec = Math.floor((e.target.value / 100) * track.durationSec);
     state.progressSec = targetSec;
     el.currentTimeEl.textContent = formatTime(targetSec);
-    syncFeaturedLyric(targetSec, false);
-    syncActiveStanza(targetSec);
-    if (track.durationSec > 0 && targetSec / track.durationSec >= 0.75) {
-      stampStop(track);
-    }
+    syncTrackProgressEffects(track, targetSec, track.durationSec, false);
     audioEngine.seek(targetSec);
   });
 
@@ -871,9 +881,10 @@ function bindEvents() {
     copyText(EP_TRACKS[state.currentTrackIndex].lyrics, "Lyrics copied to clipboard");
   });
 
-  // Pointer parallax & interactive condensation rain wipe
+  // Pointer parallax & interactive condensation rain wipe (active >= 50% of Blast Off)
   let isWiping = false;
   window.addEventListener("pointerdown", (e) => {
+    if (!state.blastOffFxActive) return;
     if (e.target === el.cityCanvas || state.cinemaMode) {
       isWiping = true;
       cityRenderer.wipeFog(e.clientX, e.clientY);
@@ -883,6 +894,7 @@ function bindEvents() {
     isWiping = false;
   });
   window.addEventListener("pointermove", (e) => {
+    if (!state.blastOffFxActive) return;
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
     state.pointerX = Math.max(-1, Math.min(1, nx));
@@ -898,7 +910,7 @@ function bindEvents() {
     state.pointerY = 0;
   });
   window.addEventListener("deviceorientation", (e) => {
-    if (e.gamma == null || e.beta == null) return;
+    if (!state.blastOffFxActive || e.gamma == null || e.beta == null) return;
     state.pointerX = Math.max(-1, Math.min(1, e.gamma / 30));
     state.pointerY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
   });
