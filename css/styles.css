@@ -1582,6 +1582,29 @@ input[type="range"]::-moz-range-thumb {
   background: var(--accent);
 }
 
+.ride-guide {
+  padding-top: 0.75rem;
+  border-top: 1px dashed #c7bfb0;
+}
+
+.ride-guide-copy {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: #525252;
+}
+
+.ride-guide-copy code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(23, 23, 23, 0.08);
+  color: #171717;
+  padding: 0.06rem 0.3rem;
+  border-radius: 0.25rem;
+}
+
 .ticket-footer {
   background: var(--paper-sand);
   padding: 0.75rem 1.25rem;
