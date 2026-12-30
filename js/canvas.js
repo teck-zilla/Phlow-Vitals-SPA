@@ -41,6 +41,9 @@ export class CityCanvasRenderer {
     this.rainDrops = [];
     this.glassDrops = [];
     this.mistClouds = [];
+    this.expressTrain = null;
+    this.nextExpressAt = performance.now() + 22000;
+    this.shootingStars = [];
 
     this.lampGlowSprite = this.#createGlowSprite(110, [
       [0, "rgba(255, 235, 180, 0.78)"],
@@ -174,6 +177,18 @@ export class CityCanvasRenderer {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  triggerShootingStar() {
+    const startX = this.width * (0.45 + Math.random() * 0.42);
+    const startY = this.height * (0.08 + Math.random() * 0.16);
+    this.shootingStars.push({
+      x: startX,
+      y: startY,
+      vx: -(12 + Math.random() * 5),
+      vy: 4.5 + Math.random() * 2.5,
+      life: 1.0
+    });
   }
 
   #generateGeometry() {
@@ -428,13 +443,39 @@ export class CityCanvasRenderer {
       ctx.restore();
     }
 
-    // 3. Stars
+    // 3. Stars + Shooting Stars
     if (cur.starsAlpha > 0.02) {
       for (const s of this.stars) {
         const twinkle = 0.65 + 0.35 * Math.sin(now * 0.002 + s.twinkleOffset);
         ctx.fillStyle = `rgba(255, 255, 255, ${cur.starsAlpha * twinkle})`;
         ctx.fillRect(s.x, s.y, s.size, s.size);
       }
+    }
+
+    for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+      const st = this.shootingStars[i];
+      st.x += st.vx * dt;
+      st.y += st.vy * dt;
+      st.life -= 0.022 * dt;
+
+      if (st.life <= 0) {
+        this.shootingStars.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      const tailX = st.x - st.vx * 6;
+      const tailY = st.y - st.vy * 6;
+      const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+      grad.addColorStop(0, `rgba(254, 243, 199, ${st.life})`);
+      grad.addColorStop(1, "rgba(254, 243, 199, 0)");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y);
+      ctx.lineTo(tailX, tailY);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 4. Drifting Anime Clouds
@@ -571,6 +612,70 @@ export class CityCanvasRenderer {
           m.radius * 2,
           m.radius * 2
         );
+      }
+    }
+
+    // 8.5 Passing Opposing Express Train Streak (every ~38–55s while playing)
+    if (!this.expressTrain && state.isPlaying && now >= this.nextExpressAt) {
+      this.expressTrain = {
+        x: width + 90,
+        cars: 7,
+        carW: 84,
+        gap: 6,
+        whooshed: false
+      };
+      this.nextExpressAt = now + 38000 + Math.random() * 18000;
+    }
+
+    if (this.expressTrain) {
+      const tr = this.expressTrain;
+      const speed = 28 + state.trainVelocity * 4.5;
+      tr.x -= speed * dt;
+
+      if (!tr.whooshed && tr.x < width) {
+        tr.whooshed = true;
+        this.audioEngine?.playTrainWhoosh();
+      }
+
+      const totalW = tr.cars * (tr.carW + tr.gap);
+      const trainY = waterY - 48;
+      const carH = 22;
+
+      ctx.save();
+      // Subtle elevated viaduct rail under the opposing train
+      ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
+      ctx.fillRect(0, trainY + carH, width, 5);
+
+      // Headlight beam sweeping left
+      ctx.fillStyle = "rgba(255, 245, 200, 0.2)";
+      ctx.beginPath();
+      ctx.moveTo(tr.x, trainY + 11);
+      ctx.lineTo(tr.x - 130, trainY + 2);
+      ctx.lineTo(tr.x - 130, trainY + 20);
+      ctx.closePath();
+      ctx.fill();
+
+      for (let c = 0; c < tr.cars; c++) {
+        const cx = tr.x + c * (tr.carW + tr.gap);
+        ctx.fillStyle = "rgba(12, 15, 24, 0.92)";
+        ctx.fillRect(cx, trainY, tr.carW, carH);
+
+        // Motion-blurred warm carriage windows
+        ctx.fillStyle = "rgba(253, 224, 150, 0.8)";
+        for (let w = 0; w < 4; w++) {
+          ctx.fillRect(cx + 8 + w * 18, trainY + 6, 13, 8);
+        }
+      }
+
+      // Leading headlight + trailing tail light
+      ctx.fillStyle = "rgba(255, 250, 220, 0.95)";
+      ctx.fillRect(tr.x - 2, trainY + 9, 4, 5);
+      ctx.fillStyle = "rgba(244, 63, 94, 0.9)";
+      ctx.fillRect(tr.x + totalW - tr.gap - 2, trainY + 9, 4, 5);
+      ctx.restore();
+
+      if (tr.x + totalW < -140) {
+        this.expressTrain = null;
       }
     }
 

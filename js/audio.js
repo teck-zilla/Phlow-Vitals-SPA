@@ -218,6 +218,38 @@ export class LofiAudioEngine {
     });
   }
 
+  playTrainWhoosh() {
+    if (!this.isInitialized || !this.state.isPlaying) return;
+    if (this.ctx.state === "suspended") return;
+
+    const now = this.ctx.currentTime;
+    const dur = 0.72;
+    const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(280, now);
+    filter.frequency.exponentialRampToValueAtTime(920, now + 0.28);
+    filter.frequency.exponentialRampToValueAtTime(220, now + dur);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    noise.start(now);
+  }
+
   playRandomTag(tagUrls) {
     if (!Array.isArray(tagUrls) || tagUrls.length === 0) return;
     const chosenUrl = tagUrls[Math.floor(Math.random() * tagUrls.length)];

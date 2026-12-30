@@ -39,6 +39,7 @@ const state = {
   prelaunchOpen: false,
   zinePageIndex: 0,
   linerFlipped: false,
+  ledTriviaIndex: 0,
   pointerX: 0,
   pointerY: 0,
   blastOffFxActive: false,
@@ -64,6 +65,7 @@ const el = {
   titleHintBadge: document.getElementById("titleHintBadge"),
   epTrackCount: document.getElementById("epTrackCount"),
   epByline: document.getElementById("epByline"),
+  ledSignBtn: document.getElementById("ledSignBtn"),
   ledBannerText: document.getElementById("ledBannerText"),
   strapLeft: document.getElementById("strapLeft"),
   strapRight: document.getElementById("strapRight"),
@@ -522,6 +524,18 @@ function syncActiveStanza(currentSec) {
   });
 }
 
+function getLedMessages(track) {
+  const defaultMsg = `${EP_META.lineCode} // STOP ${track.stopNumber}: ${track.title.toUpperCase()} — ${track.timeOfNight}`;
+  return [defaultMsg, ...(track.ledTrivia || [])];
+}
+
+function renderLedBanner() {
+  const track = EP_TRACKS[state.currentTrackIndex];
+  const messages = getLedMessages(track);
+  const idx = state.ledTriviaIndex % messages.length;
+  el.ledBannerText.textContent = messages[idx];
+}
+
 function updateTrackUI() {
   const track = EP_TRACKS[state.currentTrackIndex];
   const totalStops = String(EP_TRACKS.length).padStart(2, "0");
@@ -531,8 +545,8 @@ function updateTrackUI() {
   el.trackTitle.textContent = track.title;
   el.trackSubtitle.textContent = track.subtitle;
 
-  el.ledBannerText.textContent =
-    `${EP_META.lineCode} // STOP ${track.stopNumber}: ${track.title.toUpperCase()} — ${track.timeOfNight}`;
+  state.ledTriviaIndex = 0;
+  renderLedBanner();
 
   el.ticketStopCode.textContent = `STOP ${track.stopNumber}`;
   el.ticketTrackTitle.textContent = track.title;
@@ -1008,6 +1022,14 @@ function bindEvents() {
     audioEngine.playRandomTag(EP_META.producerTags);
   });
 
+  el.ledSignBtn?.addEventListener("click", () => {
+    const track = EP_TRACKS[state.currentTrackIndex];
+    const messages = getLedMessages(track);
+    state.ledTriviaIndex = (state.ledTriviaIndex + 1) % messages.length;
+    renderLedBanner();
+    trackEvent("led_trivia_cycle", { stop: track.stopNumber, index: state.ledTriviaIndex });
+  });
+
   const setActiveSleeveTab = (mode) => {
     const map = {
       front: [el.sleeveFrontBtn, EP_META.coverFrontUrl],
@@ -1073,8 +1095,24 @@ function bindEvents() {
     }
   });
 
+  let secretBuffer = "";
   window.addEventListener("keydown", (e) => {
     if (state.prelaunchOpen) return;
+
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag !== "INPUT" && activeTag !== "TEXTAREA" && e.key.length === 1 && /^[a-z0-9]$/i.test(e.key)) {
+      secretBuffer = (secretBuffer + e.key.toLowerCase()).slice(-8);
+      if (secretBuffer.endsWith("str8") || secretBuffer.endsWith("vitals")) {
+        const keyword = secretBuffer.endsWith("str8") ? "str8" : "vitals";
+        secretBuffer = "";
+        cityRenderer.triggerShootingStar();
+        audioEngine.playRandomTag(EP_META.producerTags);
+        el.ledBannerText.textContent = "STR8BUTTAH EXPRESS // SECRET SIGNAL RECEIVED";
+        showToast("Secret signal unlocked — Str8buttah Express!");
+        trackEvent("secret_keyword", { keyword });
+        return;
+      }
+    }
 
     if (state.zineModalOpen) {
       if (e.code === "Escape") closeZineModal();
@@ -1097,7 +1135,6 @@ function bindEvents() {
       return;
     }
 
-    const activeTag = document.activeElement?.tagName;
     if (e.code === "KeyF" && !state.streamModalOpen && !state.ticketOpen && activeTag !== "INPUT") {
       e.preventDefault();
       setCinemaMode(!state.cinemaMode);

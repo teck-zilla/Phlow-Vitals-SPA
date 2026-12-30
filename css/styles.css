@@ -173,6 +173,14 @@ a {
   border-bottom-left-radius: 0.75rem;
   border-bottom-right-radius: 0.75rem;
   box-shadow: 0 10px 15px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.led-sign:hover {
+  background: #141720;
+  border-color: rgba(251, 191, 36, 0.4);
 }
 
 .led-dot {
