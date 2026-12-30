@@ -36,6 +36,7 @@ const state = {
   ticketOpen: false,
   streamModalOpen: false,
   zineModalOpen: false,
+  prelaunchOpen: false,
   zinePageIndex: 0,
   linerFlipped: false,
   pointerX: 0,
@@ -158,6 +159,14 @@ const el = {
   zinePrevBtn: document.getElementById("zinePrevBtn"),
   zineNextBtn: document.getElementById("zineNextBtn"),
   zineDots: document.getElementById("zineDots"),
+
+  prelaunchOverlay: document.getElementById("prelaunchOverlay"),
+  prelaunchTimer: document.getElementById("prelaunchTimer"),
+  prelaunchRainBtn: document.getElementById("prelaunchRainBtn"),
+  prelaunchRainLabel: document.getElementById("prelaunchRainLabel"),
+  prelaunchRainDot: document.getElementById("prelaunchRainDot"),
+  prelaunchTeaserBtn: document.getElementById("prelaunchTeaserBtn"),
+  prelaunchTeaserLabel: document.getElementById("prelaunchTeaserLabel"),
 
   toastBanner: document.getElementById("toastBanner")
 };
@@ -777,6 +786,97 @@ function setCinemaMode(enabled) {
   }
 }
 
+function syncRainUI() {
+  const on = state.rainEnabled;
+  el.rainToggle.setAttribute("aria-pressed", String(on));
+  el.rainToggle.classList.toggle("is-rain-on", on);
+  el.rainStatusDot.classList.toggle("is-rain-on", on);
+
+  if (el.prelaunchRainBtn) {
+    el.prelaunchRainBtn.setAttribute("aria-pressed", String(on));
+    el.prelaunchRainBtn.classList.toggle("is-active", on);
+    el.prelaunchRainDot.classList.toggle("is-rain-on", on);
+    el.prelaunchRainLabel.textContent = on ? "Station Rain Active" : "Listen to Station Rain";
+  }
+}
+
+function syncVinylUI() {
+  const on = state.vinylEnabled;
+  el.vinylToggle.setAttribute("aria-pressed", String(on));
+  el.vinylToggle.classList.toggle("is-vinyl-on", on);
+  el.vinylStatusDot.classList.toggle("is-vinyl-on", on);
+}
+
+let prelaunchInterval = null;
+let teaserTimeout = null;
+const teaserAudio = new Audio();
+teaserAudio.preload = "none";
+teaserAudio.addEventListener("ended", stopPrelaunchTeaser);
+
+function stopPrelaunchTeaser() {
+  clearTimeout(teaserTimeout);
+  teaserTimeout = null;
+  if (!teaserAudio.paused) teaserAudio.pause();
+  teaserAudio.currentTime = 0;
+  if (el.prelaunchTeaserBtn) {
+    el.prelaunchTeaserBtn.classList.remove("is-active");
+    el.prelaunchTeaserBtn.setAttribute("aria-pressed", "false");
+    el.prelaunchTeaserLabel.textContent = "Play 15s Teaser";
+  }
+}
+
+function formatCountdown(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return [days, hours, mins, secs].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function dismissPrelaunchModal() {
+  if (!state.prelaunchOpen) return;
+  clearInterval(prelaunchInterval);
+  prelaunchInterval = null;
+  stopPrelaunchTeaser();
+
+  state.prelaunchOpen = false;
+  el.prelaunchOverlay.classList.add("is-fading-out");
+  el.prelaunchOverlay.setAttribute("aria-hidden", "true");
+  setTimeout(() => {
+    el.prelaunchOverlay.classList.add("hidden");
+  }, 720);
+}
+
+function initPrelaunchModal() {
+  const cfg = EP_META.prelaunch;
+  if (!cfg?.enabled || !el.prelaunchOverlay) return;
+
+  const parsedLaunch = cfg.launchDateIso ? Date.parse(cfg.launchDateIso) : NaN;
+  const targetMs = Number.isFinite(parsedLaunch)
+    ? parsedLaunch
+    : Date.now() + (cfg.testSeconds ?? 10) * 1000;
+
+  if (targetMs <= Date.now()) return;
+
+  state.prelaunchOpen = true;
+  el.prelaunchOverlay.classList.remove("hidden", "is-fading-out");
+  el.prelaunchOverlay.setAttribute("aria-hidden", "false");
+
+  const updateClock = () => {
+    const remaining = targetMs - Date.now();
+    if (remaining <= 0) {
+      el.prelaunchTimer.textContent = "00:00:00:00";
+      dismissPrelaunchModal();
+      return;
+    }
+    el.prelaunchTimer.textContent = formatCountdown(remaining);
+  };
+
+  updateClock();
+  prelaunchInterval = setInterval(updateClock, 250);
+}
+
 function bindEvents() {
   el.playPauseBtn.addEventListener("click", () => setPlayingState(!state.isPlaying));
 
@@ -821,18 +921,49 @@ function bindEvents() {
     audioEngine.init();
     state.rainEnabled = !state.rainEnabled;
     audioEngine.toggleRain(state.rainEnabled);
-    el.rainToggle.setAttribute("aria-pressed", String(state.rainEnabled));
-    el.rainToggle.classList.toggle("is-rain-on", state.rainEnabled);
-    el.rainStatusDot.classList.toggle("is-rain-on", state.rainEnabled);
+    syncRainUI();
   });
 
   el.vinylToggle.addEventListener("click", () => {
     audioEngine.init();
     state.vinylEnabled = !state.vinylEnabled;
     audioEngine.toggleVinyl(state.vinylEnabled);
-    el.vinylToggle.setAttribute("aria-pressed", String(state.vinylEnabled));
-    el.vinylToggle.classList.toggle("is-vinyl-on", state.vinylEnabled);
-    el.vinylStatusDot.classList.toggle("is-vinyl-on", state.vinylEnabled);
+    syncVinylUI();
+  });
+
+  el.prelaunchRainBtn?.addEventListener("click", () => {
+    audioEngine.init();
+    state.rainEnabled = !state.rainEnabled;
+    audioEngine.toggleRain(state.rainEnabled);
+    if (state.rainEnabled && !state.vinylEnabled) {
+      state.vinylEnabled = true;
+      audioEngine.toggleVinyl(true);
+      syncVinylUI();
+    }
+    syncRainUI();
+    trackEvent("prelaunch_rain_toggle", { enabled: state.rainEnabled });
+  });
+
+  el.prelaunchTeaserBtn?.addEventListener("click", () => {
+    if (!teaserAudio.paused) {
+      stopPrelaunchTeaser();
+      return;
+    }
+    const teaserSrc = EP_TRACKS[0]?.audioUrl;
+    if (!teaserSrc) return;
+    if (teaserAudio.getAttribute("src") !== teaserSrc) {
+      teaserAudio.src = teaserSrc;
+    }
+    teaserAudio.currentTime = 0;
+    teaserAudio.volume = state.volume;
+    teaserAudio.play().then(() => {
+      el.prelaunchTeaserBtn.classList.add("is-active");
+      el.prelaunchTeaserBtn.setAttribute("aria-pressed", "true");
+      el.prelaunchTeaserLabel.textContent = "Stop 15s Teaser";
+      clearTimeout(teaserTimeout);
+      teaserTimeout = setTimeout(stopPrelaunchTeaser, 15000);
+      trackEvent("prelaunch_teaser_play");
+    }).catch(() => {});
   });
 
   el.cabinFilterToggle.addEventListener("click", () => {
@@ -943,6 +1074,8 @@ function bindEvents() {
   });
 
   window.addEventListener("keydown", (e) => {
+    if (state.prelaunchOpen) return;
+
     if (state.zineModalOpen) {
       if (e.code === "Escape") closeZineModal();
       else if (e.code === "ArrowRight") goToZinePage(state.zinePageIndex + 1);
@@ -989,4 +1122,5 @@ hydrateMeta();
 syncDiscoveryHints();
 bindEvents();
 updateTrackUI();
+initPrelaunchModal();
 cityRenderer.init();

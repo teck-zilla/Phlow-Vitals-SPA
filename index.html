@@ -490,6 +490,72 @@
     Exit Cinema (F)
   </button>
 
+  <!-- Pre-Launch Boarding Pass Modal (Test 10s Countdown) -->
+  <div id="prelaunchOverlay" role="dialog" aria-modal="true" aria-labelledby="prelaunchTitle" aria-hidden="true"
+    class="prelaunch-overlay hidden">
+    <div class="prelaunch-card">
+      <div class="prelaunch-header">
+        <div class="stream-modal-identity">
+          <img class="stream-modal-art" src="./assets/images/orb-thumb.jpg" alt="VITALS EP artwork" />
+          <div>
+            <span class="ticket-kicker">Line 05 // Dispatch Notice</span>
+            <h2 id="prelaunchTitle" class="stream-modal-title">BOARDING SOON &mdash; VITALS EP</h2>
+            <p class="stream-modal-sub">PHLOW &bull; Prod. Teck-Zilla</p>
+          </div>
+        </div>
+        <span class="track-count-badge">5 STOPS</span>
+      </div>
+
+      <div class="prelaunch-body">
+        <div class="prelaunch-clock-panel">
+          <span class="prelaunch-clock-label">Departure Countdown</span>
+          <div id="prelaunchTimer" class="prelaunch-digits" aria-live="polite">00:00:00:10</div>
+          <div class="prelaunch-units" aria-hidden="true">
+            <span>DD</span>
+            <span>HH</span>
+            <span>MM</span>
+            <span>SS</span>
+          </div>
+        </div>
+
+        <p class="prelaunch-copy">
+          Take your window seat on Line 05. The 5-stop transit experience opens automatically when the clock hits zero.
+        </p>
+
+        <div class="prelaunch-actions">
+          <button id="prelaunchRainBtn" type="button" aria-pressed="false" class="prelaunch-audio-btn">
+            <svg class="icon-sm" style="color: #38bdf8;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+            <span id="prelaunchRainLabel">Listen to Station Rain</span>
+            <span id="prelaunchRainDot" class="status-dot"></span>
+          </button>
+
+          <button id="prelaunchTeaserBtn" type="button" aria-pressed="false" class="prelaunch-teaser-btn">
+            <span id="prelaunchTeaserLabel">Play 15s Teaser</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ticket-footer">
+        <span class="ticket-serial">NO. 005-PHLOW-VITALS // PRE-LAUNCH</span>
+        <div class="barcode" aria-hidden="true">
+          <span style="width: 2px;"></span>
+          <span style="width: 1px;"></span>
+          <span style="width: 3px;"></span>
+          <span style="width: 1px;"></span>
+          <span style="width: 2px;"></span>
+          <span style="width: 4px;"></span>
+          <span style="width: 1px;"></span>
+          <span style="width: 2px;"></span>
+          <span style="width: 3px;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBanner" class="toast-banner">Notification</div>
 
   <script type="module" src="./js/app.js"></script>

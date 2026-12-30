@@ -1,7 +1,8 @@
 /**
  * CityCanvasRenderer
- * Draws the parallax skyline, stars, neon signs, mist, catenary poles, and rain
- * over an optional background artwork photo layer, and pauses when the tab is hidden.
+ * Renders a layered lofi-anime Lagos night-train cityscape: celestial orb, clouds,
+ * cable-stayed bridge, detailed skylines with vertical neon signage, lagoon reflections,
+ * curved catenary wires, motion-blurred streetlight halos, rain beads, and wipeable fog.
  */
 export class CityCanvasRenderer {
   constructor({ canvas, orbEl, windowPhotoEl, strapLeftEl, strapRightEl, audioEngine, tracks, state }) {
@@ -30,21 +31,32 @@ export class CityCanvasRenderer {
     this.fogOpacity = 0;
 
     this.stars = [];
+    this.clouds = [];
     this.farSkyline = [];
     this.midSkyline = [];
+    this.bridgeX = 0;
+    this.waterReflections = [];
+    this.trafficCars = [];
     this.streetPoles = [];
     this.rainDrops = [];
+    this.glassDrops = [];
     this.mistClouds = [];
 
     this.lampGlowSprite = this.#createGlowSprite(110, [
-      [0, "rgba(255, 235, 180, 0.75)"],
-      [0.3, "rgba(251, 191, 36, 0.18)"],
+      [0, "rgba(255, 235, 180, 0.78)"],
+      [0.3, "rgba(251, 191, 36, 0.2)"],
       [1, "rgba(251, 191, 36, 0)"]
     ]);
     this.mistGlowSprite = this.#createGlowSprite(128, [
       [0, "rgba(255, 255, 255, 0.08)"],
       [1, "rgba(255, 255, 255, 0)"]
     ]);
+    this.celestialGlowSprite = this.#createGlowSprite(180, [
+      [0, "rgba(255, 240, 210, 0.34)"],
+      [0.45, "rgba(251, 191, 160, 0.1)"],
+      [1, "rgba(251, 191, 160, 0)"]
+    ]);
+    this.cloudSprite = this.#createCloudSprite(240, 90);
   }
 
   #createGlowSprite(size, stops) {
@@ -59,6 +71,39 @@ export class CityCanvasRenderer {
     }
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, size, size);
+    return sprite;
+  }
+
+  #createCloudSprite(w, h) {
+    const sprite = document.createElement("canvas");
+    sprite.width = w;
+    sprite.height = h;
+    const cctx = sprite.getContext("2d");
+
+    const puffs = [
+      [0.24, 0.64, 24],
+      [0.4, 0.48, 32],
+      [0.57, 0.44, 34],
+      [0.74, 0.58, 25],
+      [0.86, 0.68, 16]
+    ];
+
+    const grad = cctx.createLinearGradient(0, 10, 0, h * 0.84);
+    grad.addColorStop(0, "rgba(255, 232, 224, 0.45)");
+    grad.addColorStop(0.55, "rgba(205, 195, 225, 0.22)");
+    grad.addColorStop(1, "rgba(120, 125, 160, 0.04)");
+
+    cctx.fillStyle = grad;
+    cctx.beginPath();
+    for (const [px, py, pr] of puffs) {
+      cctx.moveTo(px * w + pr, py * h);
+      cctx.arc(px * w, py * h, pr, 0, Math.PI * 2);
+    }
+    cctx.fill();
+
+    // Flatten cloud underside for crisp anime horizon aesthetic
+    cctx.globalCompositeOperation = "destination-out";
+    cctx.fillRect(0, h * 0.72, w, h * 0.28);
     return sprite;
   }
 
@@ -136,52 +181,89 @@ export class CityCanvasRenderer {
 
     this.stars = Array.from({ length: 85 }, () => ({
       x: Math.random() * width,
-      y: Math.random() * (height * 0.55),
+      y: Math.random() * (height * 0.52),
       size: Math.random() * 1.8 + 0.5,
       twinkleOffset: Math.random() * Math.PI * 2
     }));
 
+    this.clouds = Array.from({ length: 5 }, (_, i) => ({
+      x: (width / 4) * i + Math.random() * 120,
+      y: height * (0.1 + Math.random() * 0.24),
+      scale: 0.75 + Math.random() * 0.7,
+      speed: 0.06 + Math.random() * 0.08,
+      alpha: 0.28 + Math.random() * 0.25
+    }));
+
     this.farSkyline = [];
     let fx = 0;
-    while (fx < width + 300) {
-      const w = 55 + Math.random() * 75;
-      const h = height * (0.22 + Math.random() * 0.28);
-      this.farSkyline.push({ x: fx, w, h, hasSpire: Math.random() > 0.72 });
+    while (fx < width + 360) {
+      const w = 54 + Math.random() * 76;
+      const h = height * (0.2 + Math.random() * 0.27);
+      this.farSkyline.push({
+        x: fx,
+        w,
+        h,
+        hasSpire: Math.random() > 0.7,
+        hasSetback: Math.random() > 0.55,
+        beaconOffset: Math.random() * Math.PI * 2
+      });
       fx += w - 4;
     }
 
+    this.bridgeX = width * 0.62;
+
     this.midSkyline = [];
     let mx = 0;
-    const neonTexts = ["LAGOS", "24H", "OPEN", "METRO", "VITALS", "SOUL", "LINE 05"];
-    while (mx < width + 400) {
+    const neonTexts = ["LAGOS", "24H", "OPEN", "METRO", "VITALS", "SOUL", "LINE05"];
+    while (mx < width + 420) {
       const w = 85 + Math.random() * 110;
-      const h = height * (0.18 + Math.random() * 0.34);
+      const h = height * (0.16 + Math.random() * 0.3);
       const cols = Math.floor((w - 18) / 14);
-      const rows = Math.floor((h - 24) / 18);
+      const rows = Math.floor((h - 26) / 18);
       const windows = [];
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (Math.random() > 0.58) {
+          const roll = Math.random();
+          if (roll > 0.54) {
             windows.push({
               rx: 10 + c * 14,
               ry: 14 + r * 18,
+              rw: roll > 0.85 ? 10 : 6.5,
+              alpha: 0.42 + Math.random() * 0.45,
               alt: Math.random() > 0.75
             });
           }
         }
       }
 
+      const roofRoll = Math.random();
       this.midSkyline.push({
         x: mx,
         w,
         h,
         windows,
-        neonSign: Math.random() > 0.65 ? neonTexts[Math.floor(Math.random() * neonTexts.length)] : null,
-        neonY: 24 + Math.random() * 40
+        roofFeature: roofRoll > 0.7 ? "tank" : roofRoll > 0.42 ? "ac" : null,
+        neonSign: Math.random() > 0.6 ? neonTexts[Math.floor(Math.random() * neonTexts.length)] : null,
+        neonY: 22 + Math.random() * 34
       });
       mx += w + (6 + Math.random() * 18);
     }
+
+    const waterY = height * 0.87;
+    this.waterReflections = Array.from({ length: 42 }, () => ({
+      x: Math.random() * width,
+      y: waterY + 6 + Math.random() * (height * 0.11),
+      len: 10 + Math.random() * 28,
+      phase: Math.random() * Math.PI * 2,
+      alt: Math.random() > 0.65
+    }));
+
+    this.trafficCars = Array.from({ length: 8 }, (_, i) => ({
+      x: (width / 8) * i + Math.random() * 90,
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: 0.9 + Math.random() * 1.1
+    }));
 
     this.streetPoles = [];
     const poleSpacing = 380;
@@ -194,6 +276,13 @@ export class CityCanvasRenderer {
       y: Math.random() * height,
       len: 14 + Math.random() * 22,
       speed: 11 + Math.random() * 9
+    }));
+
+    this.glassDrops = Array.from({ length: 22 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.8 + Math.random() * 2.8,
+      slideSpeed: 0.08 + Math.random() * 0.28
     }));
 
     this.mistClouds = Array.from({ length: 8 }, () => ({
@@ -214,6 +303,45 @@ export class CityCanvasRenderer {
       Math.round(this.#lerp(c1[1], c2[1], t)),
       Math.round(this.#lerp(c1[2], c2[2], t))
     ];
+  }
+
+  #drawBridge(bridgeX, waterY, color) {
+    const ctx = this.ctx;
+    const span = 290;
+    const deckY = waterY - 22;
+    const pylonH = 108;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+
+    // Bridge deck
+    ctx.fillRect(bridgeX - 30, deckY, span + 60, 4);
+
+    // Cable-stayed pylons & stay cables
+    [bridgeX + 55, bridgeX + span - 55].forEach((px) => {
+      const topY = deckY - pylonH;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(px - 10, deckY);
+      ctx.lineTo(px, topY);
+      ctx.lineTo(px + 10, deckY);
+      ctx.stroke();
+
+      // Stay cables fanning to deck
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      for (let c = -3; c <= 3; c++) {
+        if (c === 0) continue;
+        ctx.moveTo(px, topY + 14);
+        ctx.lineTo(px + c * 22, deckY);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+
+    ctx.restore();
   }
 
   #renderFrame(now) {
@@ -264,17 +392,43 @@ export class CityCanvasRenderer {
       this.strapRightEl.style.translate = `${(-px * 7).toFixed(1)}px 0`;
     }
 
+    const waterY = height * 0.87;
+
     // 1. Sky Wash (semi-transparent if a backdrop photo is active)
     ctx.clearRect(0, 0, width, height);
     const skyAlpha = activeTrack.bgImageUrl ? 0.72 : 1.0;
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY);
     skyGrad.addColorStop(0, `rgba(${cur.skyTop.join(",")}, ${skyAlpha})`);
     skyGrad.addColorStop(0.55, `rgba(${cur.skyMid.join(",")}, ${skyAlpha})`);
     skyGrad.addColorStop(1, `rgba(${cur.skyBottom.join(",")}, ${skyAlpha})`);
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, width, waterY);
 
-    // 2. Stars
+    // 2. Celestial Disc (Sunset/Sunrise Orb on Artery & Ok Ok, Crescent Moon at night)
+    const isTwilightSun = activeTrack.slug === "artery" || activeTrack.slug === "ok-ok";
+    const celX = width * 0.74 - px * 6;
+    const celY = (isTwilightSun ? height * 0.31 : height * 0.21) - py * 4;
+    ctx.drawImage(this.celestialGlowSprite, celX - 90, celY - 90, 180, 180);
+
+    if (isTwilightSun) {
+      ctx.fillStyle = "rgba(255, 240, 205, 0.82)";
+      ctx.beginPath();
+      ctx.arc(celX, celY, 28, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (cur.starsAlpha > 0.05) {
+      ctx.save();
+      ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+      ctx.beginPath();
+      ctx.arc(celX, celY, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgb(${cur.skyTop.join(",")})`;
+      ctx.beginPath();
+      ctx.arc(celX + 6, celY - 4, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Stars
     if (cur.starsAlpha > 0.02) {
       for (const s of this.stars) {
         const twinkle = 0.65 + 0.35 * Math.sin(now * 0.002 + s.twinkleOffset);
@@ -283,63 +437,129 @@ export class CityCanvasRenderer {
       }
     }
 
-    // 3. Far Skyline
+    // 4. Drifting Anime Clouds
+    for (const c of this.clouds) {
+      c.x -= (state.trainVelocity * 0.05 + c.speed) * dt;
+      const cw = 240 * c.scale;
+      const ch = 90 * c.scale;
+      if (c.x + cw < 0) c.x = width + 40;
+      ctx.globalAlpha = c.alpha;
+      ctx.drawImage(this.cloudSprite, c.x, c.y, cw, ch);
+    }
+    ctx.globalAlpha = 1;
+
+    // 5. Distant Lagos Bridge & Far Skyline (Slow Parallax)
+    this.bridgeX -= state.trainVelocity * 0.2 * dt;
+    if (this.bridgeX + 350 < 0) this.bridgeX = width + 180;
+    this.#drawBridge(this.bridgeX, waterY, targetTheme.farBuilding);
+
     let farMaxRight = -Infinity;
     for (const b of this.farSkyline) {
       if (b.x + b.w > farMaxRight) farMaxRight = b.x + b.w;
     }
-    ctx.fillStyle = targetTheme.farBuilding;
     for (const b of this.farSkyline) {
       b.x -= state.trainVelocity * 0.25 * dt;
       if (b.x + b.w < 0) {
         b.x = farMaxRight - 4;
         farMaxRight = b.x + b.w;
       }
-      const topY = height - b.h;
+      const topY = waterY - b.h;
+      ctx.fillStyle = targetTheme.farBuilding;
       ctx.fillRect(b.x, topY, b.w, b.h);
+      if (b.hasSetback) {
+        ctx.fillRect(b.x + b.w * 0.18, topY - 14, b.w * 0.64, 14);
+      }
       if (b.hasSpire) {
-        ctx.fillRect(b.x + b.w * 0.48, topY - 24, 3, 24);
+        const spireX = b.x + b.w * 0.48;
+        const spireTop = topY - (b.hasSetback ? 36 : 24);
+        ctx.fillRect(spireX, spireTop, 3, topY - spireTop);
+        if (Math.sin(now * 0.004 + b.beaconOffset) > 0.3) {
+          ctx.fillStyle = "rgba(244, 63, 94, 0.85)";
+          ctx.fillRect(spireX - 0.5, spireTop - 2, 4, 4);
+        }
       }
     }
 
-    // 4. Mid Skyline & Windows
+    // 6. Midground Buildings, Rooftop Silhouettes & Vertical Neon Signs
     let midMaxRight = -Infinity;
     for (const b of this.midSkyline) {
       if (b.x + b.w > midMaxRight) midMaxRight = b.x + b.w;
     }
+    ctx.font = "700 8px 'Space Mono', monospace";
+    ctx.textAlign = "center";
+
     for (const b of this.midSkyline) {
       b.x -= state.trainVelocity * 0.75 * dt;
       if (b.x + b.w < 0) {
         b.x = midMaxRight + 10;
         midMaxRight = b.x + b.w;
       }
-      const topY = height - b.h;
+      const topY = waterY - b.h;
       ctx.fillStyle = targetTheme.midBuilding;
       ctx.fillRect(b.x, topY, b.w, b.h);
 
-      ctx.globalAlpha = 0.72;
+      if (b.roofFeature === "tank") {
+        ctx.fillRect(b.x + 14, topY - 12, 16, 8);
+        ctx.fillRect(b.x + 17, topY - 4, 2, 4);
+        ctx.fillRect(b.x + 25, topY - 4, 2, 4);
+      } else if (b.roofFeature === "ac") {
+        ctx.fillRect(b.x + b.w - 26, topY - 8, 14, 8);
+      }
+
       for (const win of b.windows) {
         ctx.fillStyle = win.alt ? targetTheme.windowLitAlt : targetTheme.windowLit;
-        ctx.fillRect(b.x + win.rx, topY + win.ry, 7, 10);
+        ctx.globalAlpha = win.alpha;
+        ctx.fillRect(b.x + win.rx, topY + win.ry, win.rw, 9);
       }
       ctx.globalAlpha = 1.0;
 
       if (targetTheme.neonSigns && b.neonSign) {
-        const signX = b.x + b.w - 18;
+        const signX = b.x + b.w - 20;
         const signY = topY + b.neonY;
+        const chars = b.neonSign.slice(0, 5);
+        const signH = Math.max(36, chars.length * 10 + 8);
         ctx.save();
         ctx.shadowColor = targetTheme.accentHex;
-        ctx.shadowBlur = 12 + state.beatPulse * 8;
-        ctx.fillStyle = "rgba(10, 12, 20, 0.85)";
-        ctx.fillRect(signX, signY, 14, 46);
+        ctx.shadowBlur = 10 + state.beatPulse * 8;
+        ctx.fillStyle = "rgba(10, 12, 20, 0.88)";
+        ctx.fillRect(signX, signY, 15, signH);
         ctx.strokeStyle = targetTheme.accentHex;
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(signX, signY, 14, 46);
+        ctx.lineWidth = 1.1;
+        ctx.strokeRect(signX, signY, 15, signH);
+
+        ctx.fillStyle = targetTheme.accentHex;
+        for (let i = 0; i < chars.length; i++) {
+          ctx.fillText(chars[i], signX + 7.5, signY + 11 + i * 9.5);
+        }
         ctx.restore();
       }
     }
 
-    // 5. Mist / Steam (using cached radial glow sprite)
+    // 7. Lagos Lagoon Waterline, Shimmering Reflections & Distant Highway Traffic
+    ctx.fillStyle = "rgba(8, 10, 18, 0.82)";
+    ctx.fillRect(0, waterY, width, height - waterY);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.fillRect(0, waterY, width, 1.5);
+
+    for (const r of this.waterReflections) {
+      r.x -= state.trainVelocity * 0.45 * dt;
+      if (r.x + r.len < 0) r.x = width + 20;
+      const shimmer = 0.22 + 0.22 * Math.sin(now * 0.003 + r.phase);
+      ctx.globalAlpha = shimmer;
+      ctx.fillStyle = r.alt ? targetTheme.windowLitAlt : targetTheme.windowLit;
+      ctx.fillRect(r.x, r.y, r.len, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    for (const car of this.trafficCars) {
+      car.x += (car.dir * car.speed - state.trainVelocity * 0.75) * dt;
+      if (car.x < -30) car.x = width + 30;
+      if (car.x > width + 30) car.x = -30;
+      ctx.fillStyle = car.dir > 0 ? "rgba(253, 224, 170, 0.75)" : "rgba(251, 113, 133, 0.8)";
+      ctx.fillRect(car.x, waterY - 3, 6, 2);
+    }
+
+    // 8. Mist / Steam (cached radial glow sprite)
     if (targetTheme.steamMist) {
       for (const m of this.mistClouds) {
         m.x -= (state.trainVelocity * 0.5 + m.speed) * dt;
@@ -354,32 +574,48 @@ export class CityCanvasRenderer {
       }
     }
 
-    // 6. Catenary Wire & Passing Streetlights
-    ctx.strokeStyle = "rgba(15, 18, 25, 0.75)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, height * 0.22);
-    ctx.lineTo(width, height * 0.22);
-    ctx.stroke();
+    // 9. Curved Overhead Catenary Wires, Passing Poles, Bokeh & Trackside Guardrail
+    this.streetPoles.sort((a, b) => a.x - b.x);
+    let poleMaxRight = this.streetPoles[this.streetPoles.length - 1]?.x ?? width;
 
-    let poleMaxRight = -Infinity;
-    for (const p of this.streetPoles) {
-      if (p.x > poleMaxRight) poleMaxRight = p.x;
-    }
     for (const p of this.streetPoles) {
       p.x -= state.trainVelocity * 3.4 * dt;
       if (p.x < -60) {
         p.x = poleMaxRight + 380;
         poleMaxRight = p.x;
       }
+    }
+    this.streetPoles.sort((a, b) => a.x - b.x);
+
+    const wireY = height * 0.21;
+    ctx.strokeStyle = "rgba(15, 18, 25, 0.75)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < this.streetPoles.length - 1; i++) {
+      const p1 = this.streetPoles[i];
+      const p2 = this.streetPoles[i + 1];
+      const midX = (p1.x + p2.x) / 2;
+      ctx.moveTo(p1.x + 3, wireY);
+      ctx.quadraticCurveTo(midX, wireY + 14, p2.x + 3, wireY);
+      ctx.moveTo(p1.x + 3, wireY + 16);
+      ctx.quadraticCurveTo(midX, wireY + 26, p2.x + 3, wireY + 16);
+    }
+    ctx.stroke();
+
+    for (const p of this.streetPoles) {
       ctx.fillStyle = "#090b10";
       ctx.fillRect(p.x, height * 0.14, 7, height * 0.86);
 
       const lampY = height * 0.36;
-      ctx.drawImage(this.lampGlowSprite, p.x + 3 - 55, lampY - 55, 110, 110);
+      const bokehW = 110 * (1 + state.trainVelocity * 0.12);
+      ctx.drawImage(this.lampGlowSprite, p.x + 3 - bokehW / 2, lampY - 55, bokehW, 110);
     }
 
-    // 7. Wipeable Condensation Fog (gated on >= 50% of Blast Off) + Rain Streaks
+    // Trackside guardrail rushing past along the bottom edge
+    ctx.fillStyle = "rgba(7, 9, 14, 0.88)";
+    ctx.fillRect(0, height * 0.945, width, 4);
+
+    // 10. Wipeable Condensation Fog (gated on >= 50% of Blast Off) + Rain & Glass Beads
     if (state.blastOffFxActive) {
       if (!this.isFogActive) {
         this.isFogActive = true;
@@ -427,6 +663,26 @@ export class CityCanvasRenderer {
         ctx.lineTo(d.x + windSlant * 0.8, d.y + d.len);
       }
       ctx.stroke();
+
+      // Inner-glass raindrop beads when rain is substantial
+      if (effectiveRain > 20) {
+        for (const g of this.glassDrops) {
+          g.y += g.slideSpeed * dt;
+          if (g.y > height + 8) {
+            g.y = -8;
+            g.x = Math.random() * width;
+          }
+          ctx.fillStyle = "rgba(180, 210, 245, 0.22)";
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+          ctx.beginPath();
+          ctx.arc(g.x - g.r * 0.32, g.y - g.r * 0.32, g.r * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
   }
 }

@@ -83,6 +83,11 @@ Mixing and mastering engineer: Teck-Zilla`
     spotify: "",   // Paste your Spotify EP URL here
     apple: "",     // Paste your Apple Music EP URL here
     bandcamp: ""   // Paste your Bandcamp URL here
+  },
+  prelaunch: {
+    enabled: false,
+    testSeconds: 10,     // 10s test countdown (used when launchDateIso is empty)
+    launchDateIso: ""    // Set an ISO date/time (e.g. "2027-01-15T00:00:00Z") for live launch
   }
 };
 
