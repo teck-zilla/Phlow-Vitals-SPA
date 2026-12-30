@@ -74,7 +74,8 @@
         <div class="brand-title-row">
           <h1 class="brand-title">
             <button id="openStreamModalBtn" type="button" class="brand-title-btn" aria-haspopup="dialog"
-              aria-expanded="false" aria-controls="streamModal" title="Stream VITALS EP">
+              aria-expanded="false" aria-controls="streamModal" aria-label="Stream VITALS EP"
+              data-tooltip="Stream EP links" data-tooltip-pos="bottom" data-tooltip-align="start">
               <span id="epTitle">VITALS EP</span>
               <svg class="brand-title-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"
                 aria-hidden="true">
@@ -88,10 +89,12 @@
           PHLOW &bull; <span class="brand-sub-muted">5-Stop Transit Experience</span>
         </p>
       </div>
+      <span id="titleHintBadge" class="hint-pill hint-title" aria-hidden="true">Tap title to stream</span>
     </div>
 
     <div class="header-actions">
-      <button id="rainToggle" type="button" aria-pressed="false" class="ambient-btn">
+      <button id="rainToggle" type="button" aria-pressed="false" class="ambient-btn"
+        aria-label="Toggle rain ambience" data-tooltip="Rain ambience" data-tooltip-pos="bottom">
         <svg class="icon-sm" style="color: #38bdf8;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
           stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round"
@@ -101,7 +104,8 @@
         <span id="rainStatusDot" class="status-dot"></span>
       </button>
 
-      <button id="vinylToggle" type="button" aria-pressed="true" class="ambient-btn is-vinyl-on">
+      <button id="vinylToggle" type="button" aria-pressed="true" class="ambient-btn is-vinyl-on"
+        aria-label="Toggle vinyl crackle" data-tooltip="Vinyl crackle" data-tooltip-pos="bottom">
         <svg class="icon-sm" style="color: #fbbf24;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
           stroke-width="2">
           <circle cx="12" cy="12" r="9" />
@@ -112,7 +116,8 @@
       </button>
 
       <button id="cabinFilterToggle" type="button" aria-pressed="false" class="ambient-btn"
-        title="Toggle muffled train cabin audio filter">
+        aria-label="Toggle muffled train cabin audio filter"
+        data-tooltip="Muffled cabin EQ" data-tooltip-pos="bottom">
         <svg class="icon-sm" style="color: #fb7185;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
           stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round"
@@ -123,7 +128,7 @@
       </button>
 
       <button id="cinemaToggleBtn" type="button" aria-pressed="false" class="ambient-btn"
-        title="Window-Gaze Cinema Mode (F)">
+        aria-label="Window-Gaze Cinema Mode" data-tooltip="Cinema mode (F)" data-tooltip-pos="bottom">
         <svg class="icon-sm" style="color: #c4b5fd;" fill="none" viewBox="0 0 24 24" stroke="currentColor"
           stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round"
@@ -174,11 +179,15 @@
   <!-- Bottom Transit Route Map & Audio Transport Console -->
   <footer class="console-footer">
     <div class="coffee-sill">
-      <button id="str8buttahTagBtn" type="button" class="sill-seal-btn"
-        title="Click to play a random Teck-Zilla tag" aria-label="Play random Str8buttah producer tag">
-        <img id="sillSealImg" class="sill-seal-img" src="./assets/images/seal-str8buttah.jpg"
-          alt="Official Str8buttah Seal" />
-      </button>
+      <div class="sill-seal-wrap">
+        <span id="sealHintBadge" class="hint-pill hint-seal" aria-hidden="true">Tap seal for tag</span>
+        <button id="str8buttahTagBtn" type="button" class="sill-seal-btn"
+          aria-label="Play random Str8buttah producer tag"
+          data-tooltip="Play Teck-Zilla tag" data-tooltip-align="end">
+          <img id="sillSealImg" class="sill-seal-img" src="./assets/images/seal-str8buttah.jpg"
+            alt="Official Str8buttah Seal" />
+        </button>
+      </div>
     </div>
 
     <div class="console-card">
@@ -198,13 +207,15 @@
 
       <div class="transport-row">
         <div class="transport-buttons">
-          <button id="prevBtn" type="button" title="Previous Stop" class="nav-btn">
+          <button id="prevBtn" type="button" aria-label="Previous Stop" class="nav-btn"
+            data-tooltip="Previous stop (&larr;)">
             <svg class="icon-sm" fill="currentColor" viewBox="0 0 24 24">
               <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
             </svg>
           </button>
 
-          <button id="playPauseBtn" type="button" title="Play / Pause" class="play-btn">
+          <button id="playPauseBtn" type="button" aria-label="Play or Pause" class="play-btn"
+            data-tooltip="Play / Pause (Space)">
             <svg id="playIcon" class="icon-lg ml-05" fill="currentColor" viewBox="0 0 24 24">
               <path d="M8 5v14l11-7z" />
             </svg>
@@ -213,7 +224,8 @@
             </svg>
           </button>
 
-          <button id="nextBtn" type="button" title="Next Stop" class="nav-btn">
+          <button id="nextBtn" type="button" aria-label="Next Stop" class="nav-btn"
+            data-tooltip="Next stop (&rarr;)">
             <svg class="icon-sm" fill="currentColor" viewBox="0 0 24 24">
               <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
             </svg>
@@ -228,7 +240,7 @@
 
         <div class="volume-wrap">
           <button id="muteToggleBtn" type="button" class="mute-btn" aria-label="Mute or unmute audio"
-            title="Mute / Unmute">
+            data-tooltip="Mute / Unmute">
             <svg id="volumeOnIcon" class="icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor"
               stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round"

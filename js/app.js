@@ -3,10 +3,11 @@ import { LofiAudioEngine } from "./audio.js";
 import { CityCanvasRenderer } from "./canvas.js";
 
 const STAMP_STORAGE_KEY = "vitals_ep_stamps_v1";
+const HINT_STORAGE_KEY = "vitals_ep_hints_v1";
 
-function loadStampedStops() {
+function loadStoredSet(key) {
   try {
-    const raw = localStorage.getItem(STAMP_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch {
@@ -14,9 +15,9 @@ function loadStampedStops() {
   }
 }
 
-function saveStampedStops(stamps) {
+function saveStoredSet(key, set) {
   try {
-    localStorage.setItem(STAMP_STORAGE_KEY, JSON.stringify([...stamps]));
+    localStorage.setItem(key, JSON.stringify([...set]));
   } catch {
     // Ignore storage errors in restricted/private contexts
   }
@@ -41,7 +42,8 @@ const state = {
   pointerY: 0,
   blastOffFxActive: false,
   blastOffFxNotified: false,
-  stampedStops: loadStampedStops(),
+  stampedStops: loadStoredSet(STAMP_STORAGE_KEY),
+  dismissedHints: loadStoredSet(HINT_STORAGE_KEY),
   currentTheme: JSON.parse(JSON.stringify(EP_TRACKS[0].theme)),
   trainVelocity: 0,
   beatPulse: 0
@@ -54,9 +56,11 @@ const el = {
   visualizerOrb: document.getElementById("visualizerOrb"),
   str8buttahTagBtn: document.getElementById("str8buttahTagBtn"),
   sillSealImg: document.getElementById("sillSealImg"),
+  sealHintBadge: document.getElementById("sealHintBadge"),
   logoImg: document.getElementById("logoImg"),
   epTitle: document.getElementById("epTitle"),
   openStreamModalBtn: document.getElementById("openStreamModalBtn"),
+  titleHintBadge: document.getElementById("titleHintBadge"),
   epTrackCount: document.getElementById("epTrackCount"),
   epByline: document.getElementById("epByline"),
   ledBannerText: document.getElementById("ledBannerText"),
@@ -302,7 +306,7 @@ function renderPassport() {
 function stampStop(track) {
   if (state.stampedStops.has(track.stopNumber)) return;
   state.stampedStops.add(track.stopNumber);
-  saveStampedStops(state.stampedStops);
+  saveStoredSet(STAMP_STORAGE_KEY, state.stampedStops);
   renderPassport();
   renderTransitStops();
 
@@ -668,7 +672,22 @@ function setModalOpen(stateKey, backdrop, dialog, open, triggerBtn = null, close
   }, 220);
 }
 
+function syncDiscoveryHints() {
+  el.titleHintBadge?.classList.toggle("hidden", state.dismissedHints.has("title"));
+  el.sealHintBadge?.classList.toggle("hidden", state.dismissedHints.has("seal"));
+}
+
+function dismissHint(hintKey, badgeEl) {
+  if (state.dismissedHints.has(hintKey)) return;
+  state.dismissedHints.add(hintKey);
+  saveStoredSet(HINT_STORAGE_KEY, state.dismissedHints);
+  if (!badgeEl) return;
+  badgeEl.classList.add("is-dismissed");
+  setTimeout(() => badgeEl.classList.add("hidden"), 260);
+}
+
 const openStreamModal = () => {
+  dismissHint("title", el.titleHintBadge);
   trackEvent("open_stream_modal");
   setModalOpen("streamModalOpen", el.streamModalBackdrop, el.streamModal, true, el.openStreamModalBtn, el.closeStreamModalBtn);
 };
@@ -853,6 +872,7 @@ function bindEvents() {
   el.zineTapNext.addEventListener("click", () => goToZinePage(state.zinePageIndex + 1));
 
   el.str8buttahTagBtn?.addEventListener("click", () => {
+    dismissHint("seal", el.sealHintBadge);
     trackEvent("play_producer_tag");
     audioEngine.playRandomTag(EP_META.producerTags);
   });
@@ -966,6 +986,7 @@ if (initialStopIndex !== null) {
 }
 
 hydrateMeta();
+syncDiscoveryHints();
 bindEvents();
 updateTrackUI();
 cityRenderer.init();
