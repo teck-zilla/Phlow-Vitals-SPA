@@ -316,6 +316,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  pointer-events: none;
 }
 
 .brand-pill {
@@ -330,6 +331,7 @@ a {
   padding: 0.5rem 0.875rem;
   border-radius: 1rem;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
 }
 
 .visualizer-orb {
@@ -423,6 +425,7 @@ a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  pointer-events: auto;
 }
 
 .ambient-btn {
@@ -2019,7 +2022,7 @@ body.is-cinema-mode .hint-pill {
    DESKTOP HOVER TOOLTIPS (@media hover: hover)
    ========================================================================= */
 @media (hover: hover) and (pointer: fine) {
-  [data-tooltip] {
+  :where([data-tooltip]) {
     position: relative;
   }
 
