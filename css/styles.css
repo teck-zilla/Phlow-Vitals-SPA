@@ -740,6 +740,23 @@ body.is-cinema-mode .exit-cinema-btn:hover {
   color: rgba(251, 191, 36, 0.9);
 }
 
+.route-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sleep-countdown-pill {
+  padding: 0.1rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(167, 139, 250, 0.18);
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  color: #ddd6fe;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .route-track-wrap {
   position: relative;
   display: flex;
@@ -914,6 +931,26 @@ body.is-cinema-mode .exit-cinema-btn:hover {
 
 .play-btn:hover {
   background: #fcd34d;
+}
+
+.loop-btn {
+  position: relative;
+}
+
+.loop-btn.is-active {
+  color: var(--accent);
+  background: rgba(251, 191, 36, 0.16);
+}
+
+.loop-one-badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
 }
 
 .scrubber-wrap {
@@ -1216,6 +1253,32 @@ input[type="range"]::-moz-range-thumb {
   font-size: 11px;
   font-weight: 700;
   color: #171717;
+}
+
+.passport-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.save-pass-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.35rem;
+  background: #171717;
+  color: var(--paper-cream);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.save-pass-btn:hover {
+  background: #262626;
+}
+
+.save-pass-btn:active {
+  transform: scale(0.96);
 }
 
 .passport-stamps {
@@ -1585,6 +1648,54 @@ input[type="range"]::-moz-range-thumb {
 
 .stream-link.is-bandcamp:hover {
   background: var(--accent);
+}
+
+.sleep-timer-box {
+  background: var(--paper-sand);
+  border: 1px solid #d6d3d1;
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.875rem;
+}
+
+.sleep-status-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #57534e;
+  letter-spacing: 0.06em;
+}
+
+.sleep-status-label.is-running {
+  color: #6d28d9;
+}
+
+.sleep-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.sleep-pill-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0.4rem 0.35rem;
+  border-radius: 0.45rem;
+  border: 1px solid #a8a29e;
+  color: #404040;
+  background: rgba(255, 255, 255, 0.55);
+  transition: all 0.15s ease;
+}
+
+.sleep-pill-btn:hover {
+  border-color: #171717;
+  color: #171717;
+}
+
+.sleep-pill-btn.is-active {
+  background: #171717;
+  border-color: #171717;
+  color: var(--paper-cream);
 }
 
 .ride-guide {

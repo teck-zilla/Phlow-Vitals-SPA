@@ -40,6 +40,9 @@ const state = {
   zinePageIndex: 0,
   linerFlipped: false,
   ledTriviaIndex: 0,
+  loopMode: "off",
+  sleepMode: "off",
+  sleepEndAt: null,
   pointerX: 0,
   pointerY: 0,
   blastOffFxActive: false,
@@ -79,12 +82,15 @@ const el = {
 
   stopsContainer: document.getElementById("stopsContainer"),
   routeProgressLine: document.getElementById("routeProgressLine"),
+  sleepCountdownPill: document.getElementById("sleepCountdownPill"),
   audioModeLabel: document.getElementById("audioModeLabel"),
   playPauseBtn: document.getElementById("playPauseBtn"),
   playIcon: document.getElementById("playIcon"),
   pauseIcon: document.getElementById("pauseIcon"),
   prevBtn: document.getElementById("prevBtn"),
   nextBtn: document.getElementById("nextBtn"),
+  loopModeBtn: document.getElementById("loopModeBtn"),
+  loopOneBadge: document.getElementById("loopOneBadge"),
   progressSlider: document.getElementById("progressSlider"),
   currentTimeEl: document.getElementById("currentTimeEl"),
   durationEl: document.getElementById("durationEl"),
@@ -122,10 +128,13 @@ const el = {
   copyLyricsBtn: document.getElementById("copyLyricsBtn"),
 
   passportCount: document.getElementById("passportCount"),
+  savePassBtn: document.getElementById("savePassBtn"),
   passportStamps: document.getElementById("passportStamps"),
   passportHint: document.getElementById("passportHint"),
   bonusVaultBox: document.getElementById("bonusVaultBox"),
   bonusVaultNote: document.getElementById("bonusVaultNote"),
+  sleepStatusLabel: document.getElementById("sleepStatusLabel"),
+  sleepPillBtns: Array.from(document.querySelectorAll(".sleep-pill-btn")),
 
   sleeveImg: document.getElementById("sleeveImg"),
   sealImg: document.getElementById("sealImg"),
@@ -339,6 +348,11 @@ function syncTrackProgressEffects(track, currentSec, totalSec, animateLyric = tr
     stampStop(track);
   }
 
+  if (ratio >= 0.6 && state.loopMode !== "one") {
+    const nextTrack = EP_TRACKS[(state.currentTrackIndex + 1) % EP_TRACKS.length];
+    if (nextTrack?.audioUrl) audioEngine.preloadTrack(nextTrack.audioUrl);
+  }
+
   const shouldEnableFx = track.slug === "blast-off" && ratio >= 0.5;
   if (shouldEnableFx && !state.blastOffFxActive) {
     state.blastOffFxActive = true;
@@ -367,6 +381,7 @@ const audioEngine = new LofiAudioEngine({
     el.currentTimeEl.textContent = formatTime(currentSec);
     el.progressSlider.value = total ? (currentSec / total) * 100 : 0;
     syncTrackProgressEffects(track, currentSec, total, true);
+    syncMediaPosition(currentSec, total);
   },
   onEnded: () => {
     stampStop(EP_TRACKS[state.currentTrackIndex]);
@@ -390,6 +405,485 @@ const cityRenderer = new CityCanvasRenderer({
   tracks: EP_TRACKS,
   state
 });
+
+function resolveAssetUrl(relUrl) {
+  try {
+    return new URL(relUrl, window.location.href).href;
+  } catch {
+    return relUrl;
+  }
+}
+
+function syncMediaPosition(positionSec, durationSec) {
+  if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+  const dur = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  if (!dur) return;
+  const pos = Math.max(0, Math.min(dur, Number.isFinite(positionSec) ? positionSec : 0));
+  try {
+    navigator.mediaSession.setPositionState({ duration: dur, playbackRate: 1, position: pos });
+  } catch {
+    // Ignore invalid position updates on older platforms
+  }
+}
+
+function syncMediaSession() {
+  if (!("mediaSession" in navigator) || typeof MediaMetadata !== "function") return;
+  const track = EP_TRACKS[state.currentTrackIndex];
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `${track.stopNumber}. ${track.title}`,
+      artist: `${EP_META.artist} (Prod. ${EP_META.producer})`,
+      album: EP_META.title,
+      artwork: [
+        { src: resolveAssetUrl(EP_META.coverFrontUrl), sizes: "800x800", type: "image/jpeg" },
+        { src: resolveAssetUrl("./assets/images/apple-touch-icon.png"), sizes: "180x180", type: "image/png" },
+        { src: resolveAssetUrl("./assets/images/favicon-32.png"), sizes: "32x32", type: "image/png" }
+      ]
+    });
+    navigator.mediaSession.playbackState = state.isPlaying ? "playing" : "paused";
+    syncMediaPosition(state.progressSec, track.durationSec);
+  } catch {
+    // Ignore unsupported MediaSession metadata errors
+  }
+}
+
+function bindMediaSessionHandlers() {
+  if (!("mediaSession" in navigator)) return;
+  const seekBy = (delta) => {
+    const track = EP_TRACKS[state.currentTrackIndex];
+    const target = Math.max(0, Math.min(track.durationSec, state.progressSec + delta));
+    state.progressSec = target;
+    el.currentTimeEl.textContent = formatTime(target);
+    el.progressSlider.value = track.durationSec ? (target / track.durationSec) * 100 : 0;
+    syncTrackProgressEffects(track, target, track.durationSec, false);
+    audioEngine.seek(target);
+    syncMediaPosition(target, track.durationSec);
+  };
+
+  const handlers = {
+    play: () => setPlayingState(true),
+    pause: () => setPlayingState(false),
+    previoustrack: () => {
+      if (state.progressSec > 4) seekBy(-state.progressSec);
+      else selectStop(state.currentTrackIndex - 1, state.isPlaying, { playChime: true });
+    },
+    nexttrack: () => selectStop(state.currentTrackIndex + 1, state.isPlaying, { playChime: true }),
+    seekbackward: (details) => seekBy(-(details?.seekOffset || 10)),
+    seekforward: (details) => seekBy(details?.seekOffset || 10),
+    seekto: (details) => {
+      if (typeof details?.seekTime === "number") seekBy(details.seekTime - state.progressSec);
+    }
+  };
+
+  Object.entries(handlers).forEach(([action, handler]) => {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler);
+    } catch {
+      // Action unsupported by this browser
+    }
+  });
+}
+
+function syncLoopUI() {
+  if (!el.loopModeBtn) return;
+  const modeLabels = {
+    off: "Loop: Off (Off / EP / 1)",
+    all: "Loop: Full 5-Stop EP",
+    one: "Loop: Repeat Current Stop"
+  };
+  el.loopModeBtn.classList.toggle("is-active", state.loopMode !== "off");
+  el.loopModeBtn.setAttribute("aria-pressed", String(state.loopMode !== "off"));
+  el.loopModeBtn.setAttribute("aria-label", modeLabels[state.loopMode]);
+  el.loopModeBtn.setAttribute("data-tooltip", modeLabels[state.loopMode]);
+  el.loopOneBadge?.classList.toggle("hidden", state.loopMode !== "one");
+}
+
+function cycleLoopMode() {
+  const order = ["off", "all", "one"];
+  state.loopMode = order[(order.indexOf(state.loopMode) + 1) % order.length];
+  syncLoopUI();
+  const notices = {
+    off: "Repeat OFF",
+    all: "Looping full 5-stop EP",
+    one: "Repeating current stop"
+  };
+  showToast(notices[state.loopMode]);
+  trackEvent("loop_mode_change", { mode: state.loopMode });
+}
+
+let sleepInterval = null;
+let sleepFadeStarted = false;
+
+function syncSleepUI() {
+  el.sleepPillBtns.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.sleep === state.sleepMode);
+  });
+
+  if (state.sleepMode === "off") {
+    el.sleepCountdownPill?.classList.add("hidden");
+    if (el.sleepStatusLabel) {
+      el.sleepStatusLabel.textContent = "OFF";
+      el.sleepStatusLabel.classList.remove("is-running");
+    }
+    return;
+  }
+
+  if (state.sleepMode === "end") {
+    if (el.sleepCountdownPill) {
+      el.sleepCountdownPill.textContent = "SLEEP: END OF EP";
+      el.sleepCountdownPill.classList.remove("hidden");
+    }
+    if (el.sleepStatusLabel) {
+      el.sleepStatusLabel.textContent = "STOPS AFTER STOP 05";
+      el.sleepStatusLabel.classList.add("is-running");
+    }
+    return;
+  }
+
+  const remainingSec = Math.max(0, Math.ceil((state.sleepEndAt - Date.now()) / 1000));
+  const label = formatTime(remainingSec);
+  if (el.sleepCountdownPill) {
+    el.sleepCountdownPill.textContent = `SLEEP ${label}`;
+    el.sleepCountdownPill.classList.remove("hidden");
+  }
+  if (el.sleepStatusLabel) {
+    el.sleepStatusLabel.textContent = `${label} LEFT`;
+    el.sleepStatusLabel.classList.add("is-running");
+  }
+}
+
+function finishSleepTimer(toastMsg) {
+  clearInterval(sleepInterval);
+  sleepInterval = null;
+  sleepFadeStarted = false;
+  state.sleepMode = "off";
+  state.sleepEndAt = null;
+  setPlayingState(false);
+  audioEngine.suspendAll();
+  syncSleepUI();
+  showToast(toastMsg);
+}
+
+function setSleepTimer(mode) {
+  clearInterval(sleepInterval);
+  sleepInterval = null;
+  sleepFadeStarted = false;
+  state.sleepMode = mode;
+
+  if (mode === "off") {
+    state.sleepEndAt = null;
+    audioEngine.restoreMasterVolume();
+    syncSleepUI();
+    showToast("Sleep timer cancelled");
+    return;
+  }
+
+  if (mode === "end") {
+    state.sleepEndAt = null;
+    syncSleepUI();
+    showToast("Sleep timer set: Stops after Track 05");
+    trackEvent("sleep_timer_set", { mode });
+    return;
+  }
+
+  const mins = parseInt(mode, 10);
+  state.sleepEndAt = Date.now() + mins * 60 * 1000;
+  syncSleepUI();
+  showToast(`Sleep timer set for ${mins} minutes`);
+  trackEvent("sleep_timer_set", { mode });
+
+  sleepInterval = setInterval(() => {
+    const remainingMs = state.sleepEndAt - Date.now();
+    if (remainingMs <= 3000 && !sleepFadeStarted) {
+      sleepFadeStarted = true;
+      audioEngine.fadeOutMaster(Math.max(0.5, remainingMs / 1000));
+    }
+    if (remainingMs <= 0) {
+      finishSleepTimer("Sleep timer finished — goodnight");
+      return;
+    }
+    syncSleepUI();
+  }, 1000);
+}
+
+function loadCanvasImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+async function exportStampedPass() {
+  const W = 840;
+  const H = 1050;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const stampedCount = EP_TRACKS.filter((t) => state.stampedStops.has(t.stopNumber)).length;
+  const allStamped = stampedCount === EP_TRACKS.length;
+  const [coverImg, sealImg] = await Promise.all([
+    loadCanvasImage(EP_META.coverFrontUrl),
+    loadCanvasImage(EP_META.sealUrl)
+  ]);
+
+  // Outer midnight background
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, "#10131c");
+  bgGrad.addColorStop(1, "#090a0f");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Cream Transit Card
+  const pad = 42;
+  const cw = W - pad * 2;
+  const ch = H - pad * 2;
+  drawRoundedRect(ctx, pad, pad, cw, ch, 24);
+  ctx.fillStyle = "#f4efe6";
+  ctx.fill();
+  ctx.strokeStyle = "#d6d3d1";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Dark stub header
+  ctx.save();
+  drawRoundedRect(ctx, pad, pad, cw, ch, 24);
+  ctx.clip();
+  ctx.fillStyle = "#181a20";
+  ctx.fillRect(pad, pad, cw, 118);
+  ctx.strokeStyle = "#78716c";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + 118);
+  ctx.lineTo(pad + cw, pad + 118);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "700 13px monospace";
+  ctx.fillText("OFFICIAL VITALS TRANSIT PASS", pad + 32, pad + 44);
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "800 30px sans-serif";
+  ctx.fillText(`${EP_META.artist} — ${EP_META.title}`, pad + 32, pad + 84);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "700 14px monospace";
+  ctx.fillText(EP_META.lineCode, pad + cw - 32, pad + 54);
+  ctx.fillStyle = "#a8a29e";
+  ctx.font = "700 12px monospace";
+  ctx.fillText(`${stampedCount} / ${EP_TRACKS.length} STAMPED`, pad + cw - 32, pad + 80);
+  ctx.textAlign = "left";
+
+  // Cover thumbnail + Track / Credits box
+  const innerX = pad + 32;
+  const innerW = cw - 64;
+  if (coverImg) {
+    ctx.save();
+    drawRoundedRect(ctx, innerX, pad + 148, 250, 250, 14);
+    ctx.clip();
+    ctx.drawImage(coverImg, innerX, pad + 148, 250, 250);
+    ctx.restore();
+  }
+
+  const infoX = innerX + 276;
+  const infoW = innerW - 276;
+  drawRoundedRect(ctx, infoX, pad + 148, infoW, 250, 16);
+  ctx.fillStyle = "#ebe4d6";
+  ctx.fill();
+  ctx.strokeStyle = "#171717";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  drawRoundedRect(ctx, infoX + 20, pad + 170, 128, 28, 6);
+  ctx.fillStyle = allStamped ? "#059669" : "#171717";
+  ctx.fill();
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "700 12px monospace";
+  ctx.fillText(allStamped ? "PASS COMPLETE" : "ACTIVE PASS", infoX + 34, pad + 188);
+
+  ctx.fillStyle = "#171717";
+  ctx.font = "800 26px sans-serif";
+  ctx.fillText(EP_META.subtitle, infoX + 20, pad + 236, infoW - 40);
+  ctx.fillStyle = "#404040";
+  ctx.font = "700 13px monospace";
+  ctx.fillText(`PROD: ${EP_META.producer}`, infoX + 20, pad + 274);
+  ctx.fillText(`LABEL: ${EP_META.label}`, infoX + 20, pad + 298);
+  ctx.fillText(`ROUTE: 19:45 DUSK → 04:10 DAWN`, infoX + 20, pad + 322);
+  ctx.fillStyle = allStamped ? "#065f46" : "#57534e";
+  ctx.font = "700 13px monospace";
+  ctx.fillText(allStamped ? "✓ COLLECTOR'S ZINE UNLOCKED" : "STAMP ALL 5 STOPS AT 75%+", infoX + 20, pad + 366);
+
+  // 5-Stop Stamp Grid Box
+  const stampBoxY = pad + 426;
+  drawRoundedRect(ctx, innerX, stampBoxY, innerW, 388, 18);
+  ctx.fillStyle = "#ebe4d6";
+  ctx.fill();
+  ctx.strokeStyle = "#d6d3d1";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#525252";
+  ctx.font = "700 13px monospace";
+  ctx.fillText("TRANSIT PASS STAMPS", innerX + 22, stampBoxY + 34);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#171717";
+  ctx.fillText(`${stampedCount} OF ${EP_TRACKS.length} COLLECTED`, innerX + innerW - 22, stampBoxY + 34);
+  ctx.textAlign = "left";
+
+  const chipGap = 12;
+  const chipW = (innerW - 44 - chipGap * 4) / 5;
+  EP_TRACKS.forEach((track, i) => {
+    const cx = innerX + 22 + i * (chipW + chipGap);
+    const cy = stampBoxY + 56;
+    const stamped = state.stampedStops.has(track.stopNumber);
+    drawRoundedRect(ctx, cx, cy, chipW, 134, 12);
+    ctx.fillStyle = stamped ? "#d1fae5" : "rgba(255,255,255,0.55)";
+    ctx.fill();
+    ctx.strokeStyle = stamped ? "#059669" : "#a8a29e";
+    ctx.lineWidth = 2;
+    if (!stamped) ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = stamped ? "#065f46" : "#78716c";
+    ctx.font = "700 22px monospace";
+    ctx.fillText(stamped ? `${track.stopNumber} ✓` : track.stopNumber, cx + chipW / 2, cy + 56);
+    ctx.font = "700 12px sans-serif";
+    ctx.fillText(track.shortName, cx + chipW / 2, cy + 88, chipW - 10);
+    ctx.font = "700 10px monospace";
+    ctx.fillText(track.timeOfNight, cx + chipW / 2, cy + 110, chipW - 10);
+  });
+  ctx.textAlign = "left";
+
+  // Summary strip inside stamp box
+  drawRoundedRect(ctx, innerX + 22, stampBoxY + 216, innerW - 44, 146, 12);
+  ctx.fillStyle = "#181a20";
+  ctx.fill();
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "700 12px monospace";
+  ctx.fillText(allStamped ? "ALL 5 STOPS COMPLETE // LINE 05 PASSPORT" : "RIDE THE FULL 5-STOP LINE", innerX + 42, stampBoxY + 250);
+  ctx.fillStyle = "#f4efe6";
+  ctx.font = "600 16px sans-serif";
+  ctx.fillText(
+    allStamped
+      ? "Thank you for riding VITALS from Dusk to Dawn with Phlow & Teck-Zilla."
+      : "Listen past 75% on every stop to stamp your pass & unlock the Digital Zine.",
+    innerX + 42,
+    stampBoxY + 286,
+    innerW - 84
+  );
+  ctx.fillStyle = "#a8a29e";
+  ctx.font = "700 12px monospace";
+  ctx.fillText("TAG @PHLOW & @TECKZILLA WHEN SHARING YOUR PASS", innerX + 42, stampBoxY + 332);
+
+  // Ticket footer bar
+  ctx.fillStyle = "#ebe4d6";
+  ctx.fillRect(pad, pad + ch - 76, cw, 76);
+  ctx.strokeStyle = "#d6d3d1";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + ch - 76);
+  ctx.lineTo(pad + cw, pad + ch - 76);
+  ctx.stroke();
+
+  ctx.fillStyle = "#404040";
+  ctx.font = "700 13px monospace";
+  ctx.fillText(EP_META.passSerial, pad + 32, pad + ch - 32);
+
+  if (sealImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pad + cw - 134, pad + ch - 38, 20, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(sealImg, pad + cw - 154, pad + ch - 58, 40, 40);
+    ctx.restore();
+  }
+
+  const barWidths = [3, 2, 5, 2, 4, 6, 2, 3, 5, 2, 4, 2, 5];
+  let bx = pad + cw - 98;
+  ctx.fillStyle = "#171717";
+  for (const bw of barWidths) {
+    ctx.fillRect(bx, pad + ch - 52, bw, 28);
+    bx += bw + 3;
+  }
+  ctx.restore();
+
+  const fileName = `vitals-transit-pass-${stampedCount}of${EP_TRACKS.length}.png`;
+  const triggerDownload = (href, revokeLater = false) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 1500);
+  };
+
+  if (canvas.toBlob) {
+    canvas.toBlob((blob) => {
+      if (!blob) return triggerDownload(canvas.toDataURL("image/png"));
+      triggerDownload(URL.createObjectURL(blob), true);
+    }, "image/png");
+  } else {
+    triggerDownload(canvas.toDataURL("image/png"));
+  }
+
+  trackEvent("export_stamped_pass", { stamped: stampedCount });
+  showToast(`Saved Transit Pass (${stampedCount}/${EP_TRACKS.length} stamped)`);
+}
+
+function getActiveModalContainer() {
+  if (state.prelaunchOpen) return el.prelaunchOverlay;
+  if (state.zineModalOpen) return el.zineModal;
+  if (state.streamModalOpen) return el.streamModal;
+  if (state.ticketOpen) return el.ticketDrawer;
+  return null;
+}
+
+function handleModalFocusTrap(e) {
+  const container = getActiveModalContainer();
+  if (!container) return false;
+
+  const focusable = Array.from(
+    container.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')
+  ).filter((node) => node.offsetParent !== null);
+
+  if (focusable.length === 0) return false;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+
+  if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+    e.preventDefault();
+    last.focus();
+    return true;
+  }
+  if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+    e.preventDefault();
+    first.focus();
+    return true;
+  }
+  return false;
+}
 
 function hydrateMeta() {
   document.title = EP_META.pageTitle || `${EP_META.title} // ${EP_TRACKS.length}-Stop Transit Experience`;
@@ -565,6 +1059,7 @@ function updateTrackUI() {
   updateBackdropPhoto(track);
   renderTransitStops();
   renderPassport();
+  syncMediaSession();
 }
 
 function setPlayingState(playing) {
@@ -584,6 +1079,7 @@ function setPlayingState(playing) {
     el.strapRight.classList.replace("animate-strap-fast", "animate-strap");
     audioEngine.stop();
   }
+  syncMediaSession();
 }
 
 function selectStop(index, autoPlay = true, { updateHash = true, playChime = false } = {}) {
@@ -612,8 +1108,21 @@ function selectStop(index, autoPlay = true, { updateHash = true, playChime = fal
 }
 
 function advanceTrack() {
+  if (state.sleepMode === "end" && state.currentTrackIndex === EP_TRACKS.length - 1) {
+    finishSleepTimer("End of EP reached — goodnight");
+    return;
+  }
+  if (state.loopMode === "one") {
+    state.progressSec = 0;
+    updateTrackUI();
+    setPlayingState(true);
+    audioEngine.seek(0);
+    return;
+  }
   if (state.currentTrackIndex < EP_TRACKS.length - 1) {
     selectStop(state.currentTrackIndex + 1, true);
+  } else if (state.loopMode === "all") {
+    selectStop(0, true);
   } else {
     selectStop(0, false);
     setPlayingState(false);
@@ -908,6 +1417,14 @@ function bindEvents() {
     selectStop(state.currentTrackIndex + 1, state.isPlaying, { playChime: true });
   });
 
+  el.loopModeBtn?.addEventListener("click", cycleLoopMode);
+
+  el.savePassBtn?.addEventListener("click", exportStampedPass);
+
+  el.sleepPillBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setSleepTimer(btn.dataset.sleep || "off"));
+  });
+
   el.progressSlider.addEventListener("input", (e) => {
     const track = EP_TRACKS[state.currentTrackIndex];
     const targetSec = Math.floor((e.target.value / 100) * track.durationSec);
@@ -1097,6 +1614,8 @@ function bindEvents() {
 
   let secretBuffer = "";
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && handleModalFocusTrap(e)) return;
+
     if (state.prelaunchOpen) return;
 
     const activeTag = document.activeElement?.tagName;
@@ -1157,7 +1676,10 @@ if (initialStopIndex !== null) {
 
 hydrateMeta();
 syncDiscoveryHints();
+syncLoopUI();
+syncSleepUI();
 bindEvents();
+bindMediaSessionHandlers();
 updateTrackUI();
 initPrelaunchModal();
 cityRenderer.init();

@@ -196,7 +196,10 @@
       <div class="route-section">
         <div class="route-header">
           <span>Route Map &mdash; Select Stop</span>
-          <span id="audioModeLabel" class="audio-mode-label">Master Audio Ready</span>
+          <div class="route-header-right">
+            <span id="sleepCountdownPill" class="sleep-countdown-pill hidden" aria-live="polite"></span>
+            <span id="audioModeLabel" class="audio-mode-label">Master Audio Ready</span>
+          </div>
         </div>
 
         <div class="route-track-wrap">
@@ -231,6 +234,15 @@
             <svg class="icon-sm" fill="currentColor" viewBox="0 0 24 24">
               <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
             </svg>
+          </button>
+
+          <button id="loopModeBtn" type="button" aria-label="Loop mode: Off" aria-pressed="false"
+            class="nav-btn loop-btn" data-tooltip="Loop: Off (Off / EP / 1)">
+            <svg class="icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 01-4 4H3" />
+            </svg>
+            <span id="loopOneBadge" class="loop-one-badge hidden" aria-hidden="true">1</span>
           </button>
         </div>
 
@@ -319,7 +331,11 @@
         <div class="passport-box">
           <div class="section-label-row">
             <h5 class="section-kicker">Transit Pass Stamps</h5>
-            <span id="passportCount" class="passport-count">0 / 5 STAMPED</span>
+            <div class="passport-actions">
+              <span id="passportCount" class="passport-count">0 / 5 STAMPED</span>
+              <button id="savePassBtn" type="button" class="save-pass-btn"
+                title="Download PNG graphic of your current Transit Pass">Save Pass</button>
+            </div>
           </div>
           <div id="passportStamps" class="passport-stamps"></div>
           <p id="passportHint" class="passport-hint">Listen past 75% on all 5 stops to unlock bonus artwork &amp; note.</p>
@@ -384,6 +400,20 @@
             <a id="linkSpotify" href="#spotify" class="stream-link">Spotify</a>
             <a id="linkApple" href="#apple" class="stream-link">Apple</a>
             <a id="linkBandcamp" href="#bandcamp" class="stream-link is-bandcamp">Bandcamp</a>
+          </div>
+        </div>
+
+        <!-- Ambient Sleep Timer -->
+        <div class="sleep-timer-box">
+          <div class="section-label-row">
+            <h5 class="section-kicker">Ambient Sleep Timer</h5>
+            <span id="sleepStatusLabel" class="sleep-status-label">OFF</span>
+          </div>
+          <div class="sleep-pills" role="group" aria-label="Ambient sleep timer options">
+            <button type="button" class="sleep-pill-btn is-active" data-sleep="off">Off</button>
+            <button type="button" class="sleep-pill-btn" data-sleep="15">15m</button>
+            <button type="button" class="sleep-pill-btn" data-sleep="30">30m</button>
+            <button type="button" class="sleep-pill-btn" data-sleep="end">End of EP</button>
           </div>
         </div>
 

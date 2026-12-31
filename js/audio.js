@@ -30,6 +30,10 @@ export class LofiAudioEngine {
     this.tagAudio = new Audio();
     this.tagAudio.preload = "none";
 
+    this.preloadAudio = new Audio();
+    this.preloadAudio.preload = "auto";
+    this.preloadedUrl = "";
+
     this.stepInterval = null;
     this.pulseInterval = null;
     this.stepIndex = 0;
@@ -170,11 +174,45 @@ export class LofiAudioEngine {
     if (!this.mediaSource) this.htmlAudio.volume = val;
     this.tagAudio.volume = val;
     if (!this.isInitialized) return;
+    if (val > 0 && this.ctx.state === "suspended") this.ctx.resume();
+    this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
     this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+  }
+
+  fadeOutMaster(durationSec = 2.5) {
+    if (!this.isInitialized) return;
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+    this.masterGain.gain.linearRampToValueAtTime(0.0001, now + durationSec);
+  }
+
+  restoreMasterVolume() {
+    if (!this.isInitialized) return;
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setTargetAtTime(this.state.volume, now, 0.08);
+  }
+
+  suspendAll() {
+    this.stop();
+    if (this.isInitialized && this.ctx.state === "running") {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  preloadTrack(audioUrl) {
+    const clean = audioUrl?.trim();
+    if (!clean || clean === this.loadedUrl || clean === this.preloadedUrl) return;
+    this.preloadedUrl = clean;
+    this.preloadAudio.src = clean;
+    this.preloadAudio.load();
   }
 
   toggleCabinFilter(muffled) {
     if (!this.isInitialized) return;
+    if (this.ctx.state === "suspended") this.ctx.resume();
     const t = this.ctx.currentTime;
     this.lofiFilter.frequency.setTargetAtTime(muffled ? 750 : 18000, t, 0.14);
     this.lofiFilter.Q.setTargetAtTime(muffled ? 1.1 : 0.7, t, 0.14);
@@ -262,11 +300,13 @@ export class LofiAudioEngine {
 
   toggleRain(enabled) {
     if (!this.isInitialized) return;
+    if (enabled && this.ctx.state === "suspended") this.ctx.resume();
     this.rainGain.gain.setTargetAtTime(enabled ? 0.28 : 0.0, this.ctx.currentTime, 0.25);
   }
 
   toggleVinyl(enabled) {
     if (!this.isInitialized) return;
+    if (enabled && this.ctx.state === "suspended") this.ctx.resume();
     this.vinylGain.gain.setTargetAtTime(enabled ? 0.18 : 0.0, this.ctx.currentTime, 0.2);
   }
 
@@ -391,6 +431,7 @@ export class LofiAudioEngine {
     if (this.ctx.state === "suspended") {
       this.ctx.resume();
     }
+    this.restoreMasterVolume();
     this.stop();
 
     const audioUrl = track.audioUrl?.trim();
