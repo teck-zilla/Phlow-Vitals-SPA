@@ -1135,15 +1135,15 @@ function bindEvents() {
       return;
     }
 
-    if (e.code === "KeyF" && !state.streamModalOpen && !state.ticketOpen && activeTag !== "INPUT") {
+    if (e.code === "KeyF" && !state.streamModalOpen && !state.ticketOpen && !state.zineModalOpen && activeTag !== "INPUT" && activeTag !== "TEXTAREA") {
       e.preventDefault();
       setCinemaMode(!state.cinemaMode);
-    } else if (e.code === "Space" && activeTag !== "INPUT" && activeTag !== "BUTTON" && activeTag !== "A") {
+    } else if (e.code === "Space" && activeTag !== "INPUT" && activeTag !== "TEXTAREA" && activeTag !== "BUTTON" && activeTag !== "A") {
       e.preventDefault();
       setPlayingState(!state.isPlaying);
-    } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowRight") {
+    } else if (!state.streamModalOpen && !state.ticketOpen && activeTag !== "INPUT" && activeTag !== "TEXTAREA" && e.code === "ArrowRight") {
       selectStop(state.currentTrackIndex + 1, state.isPlaying, { playChime: true });
-    } else if (!state.streamModalOpen && !state.ticketOpen && e.code === "ArrowLeft") {
+    } else if (!state.streamModalOpen && !state.ticketOpen && activeTag !== "INPUT" && activeTag !== "TEXTAREA" && e.code === "ArrowLeft") {
       selectStop(state.currentTrackIndex - 1, state.isPlaying, { playChime: true });
     }
   });

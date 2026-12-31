@@ -100,7 +100,7 @@ export class LofiAudioEngine {
     this.#startRainGenerator();
 
     this.vinylGain = this.ctx.createGain();
-    this.vinylGain.gain.value = this.state.vinylEnabled ? 0.16 : 0.0;
+    this.vinylGain.gain.value = this.state.vinylEnabled ? 0.18 : 0.0;
     this.vinylGain.connect(this.masterGain);
     this.#startVinylGenerator();
 

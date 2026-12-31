@@ -509,14 +509,8 @@ body.is-cinema-mode .console-footer {
 
 body.is-cinema-mode .console-card,
 body.is-cinema-mode .track-hero-inner,
-body.is-cinema-mode .sill-seal-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: flex-end;
-  pointer-events: none;
-}
-
-.sill-seal-btn {
+body.is-cinema-mode .sill-seal-wrap,
+body.is-cinema-mode .sill-seal-btn {
   pointer-events: none;
 }
 
