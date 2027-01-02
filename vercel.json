@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/artery", "destination": "/#stop=1", "permanent": false },
+    { "source": "/baseline", "destination": "/#stop=2", "permanent": false },
+    { "source": "/blast-off", "destination": "/#stop=3", "permanent": false },
+    { "source": "/read-me", "destination": "/#stop=4", "permanent": false },
+    { "source": "/ok-ok", "destination": "/#stop=5", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

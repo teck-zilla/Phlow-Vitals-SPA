@@ -406,6 +406,16 @@ const cityRenderer = new CityCanvasRenderer({
   state
 });
 
+function syncDocumentTitle() {
+  if (state.prelaunchOpen) {
+    document.title = `BOARDING SOON — ${EP_META.title} // ${EP_META.artist}`;
+    return;
+  }
+  const track = EP_TRACKS[state.currentTrackIndex];
+  const playPrefix = state.isPlaying ? "\u25b6 " : "";
+  document.title = `${playPrefix}${track.stopNumber}. ${track.title} — ${EP_META.title} // ${EP_META.artist}`;
+}
+
 function resolveAssetUrl(relUrl) {
   try {
     return new URL(relUrl, window.location.href).href;
@@ -1040,7 +1050,7 @@ function updateTrackUI() {
   el.stopTimeBadge.textContent = track.timeOfNight;
   el.trackTitle.textContent = track.title;
   el.trackSubtitle.textContent = track.subtitle;
-  document.title = `${track.stopNumber}. ${track.title} — ${EP_META.title} // ${EP_META.artist}`;
+  syncDocumentTitle();
 
   state.ledTriviaIndex = 0;
   renderLedBanner();
@@ -1082,6 +1092,7 @@ function setPlayingState(playing) {
     el.strapRight.classList.replace("animate-strap-fast", "animate-strap");
     audioEngine.stop();
   }
+  syncDocumentTitle();
   syncMediaSession();
 }
 
@@ -1367,6 +1378,7 @@ function dismissPrelaunchModal() {
   stopPrelaunchTeaser();
 
   state.prelaunchOpen = false;
+  syncDocumentTitle();
   el.prelaunchOverlay.classList.add("is-fading-out");
   el.prelaunchOverlay.setAttribute("aria-hidden", "true");
   setTimeout(() => {
@@ -1376,16 +1388,18 @@ function dismissPrelaunchModal() {
 
 function initPrelaunchModal() {
   const cfg = EP_META.prelaunch;
-  if (!cfg?.enabled || !el.prelaunchOverlay) return;
+  const previewMode = new URLSearchParams(window.location.search).get("preview") === "prelaunch";
+  if ((!cfg?.enabled && !previewMode) || !el.prelaunchOverlay) return;
 
-  const parsedLaunch = cfg.launchDateIso ? Date.parse(cfg.launchDateIso) : NaN;
+  const parsedLaunch = cfg?.launchDateIso ? Date.parse(cfg.launchDateIso) : NaN;
   const targetMs = Number.isFinite(parsedLaunch)
     ? parsedLaunch
-    : Date.now() + (cfg.testSeconds ?? 10) * 1000;
+    : Date.now() + (cfg?.testSeconds ?? 10) * 1000;
 
   if (targetMs <= Date.now()) return;
 
   state.prelaunchOpen = true;
+  syncDocumentTitle();
   el.prelaunchOverlay.classList.remove("hidden", "is-fading-out");
   el.prelaunchOverlay.setAttribute("aria-hidden", "false");
 

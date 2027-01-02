@@ -59,9 +59,28 @@ export class LofiAudioEngine {
       this.onEnded?.();
     });
 
-    this.tagAudio.addEventListener("play", () => this.onTagPlayChange?.(true));
-    this.tagAudio.addEventListener("pause", () => this.onTagPlayChange?.(false));
-    this.tagAudio.addEventListener("ended", () => this.onTagPlayChange?.(false));
+    this.tagAudio.addEventListener("play", () => {
+      this.#setTagDuck(true);
+      this.onTagPlayChange?.(true);
+    });
+    this.tagAudio.addEventListener("pause", () => {
+      this.#setTagDuck(false);
+      this.onTagPlayChange?.(false);
+    });
+    this.tagAudio.addEventListener("ended", () => {
+      this.#setTagDuck(false);
+      this.onTagPlayChange?.(false);
+    });
+  }
+
+  #setTagDuck(ducked) {
+    if (!this.mediaSource) {
+      this.htmlAudio.volume = ducked ? this.state.volume * 0.28 : this.state.volume;
+    }
+    if (!this.isInitialized || !this.musicGain) return;
+    const now = this.ctx.currentTime;
+    this.musicGain.gain.cancelScheduledValues(now);
+    this.musicGain.gain.setTargetAtTime(ducked ? 0.24 : 0.9, now, ducked ? 0.05 : 0.14);
   }
 
   init() {
@@ -171,7 +190,9 @@ export class LofiAudioEngine {
   }
 
   setVolume(val) {
-    if (!this.mediaSource) this.htmlAudio.volume = val;
+    if (!this.mediaSource) {
+      this.htmlAudio.volume = !this.tagAudio.paused ? val * 0.28 : val;
+    }
     this.tagAudio.volume = val;
     if (!this.isInitialized) return;
     if (val > 0 && this.ctx.state === "suspended") this.ctx.resume();
@@ -290,6 +311,7 @@ export class LofiAudioEngine {
 
   playRandomTag(tagUrls) {
     if (!Array.isArray(tagUrls) || tagUrls.length === 0) return;
+    this.restoreMasterVolume();
     const chosenUrl = tagUrls[Math.floor(Math.random() * tagUrls.length)];
     this.tagAudio.pause();
     this.tagAudio.src = chosenUrl;
