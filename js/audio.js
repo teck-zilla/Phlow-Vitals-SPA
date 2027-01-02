@@ -229,7 +229,7 @@ export class LofiAudioEngine {
 
   playTransitChime() {
     this.init();
-    if (this.ctx.state === "suspended") this.ctx.resume();
+    this.restoreMasterVolume();
 
     const now = this.ctx.currentTime;
     const notes = [
@@ -300,13 +300,13 @@ export class LofiAudioEngine {
 
   toggleRain(enabled) {
     if (!this.isInitialized) return;
-    if (enabled && this.ctx.state === "suspended") this.ctx.resume();
+    if (enabled) this.restoreMasterVolume();
     this.rainGain.gain.setTargetAtTime(enabled ? 0.28 : 0.0, this.ctx.currentTime, 0.25);
   }
 
   toggleVinyl(enabled) {
     if (!this.isInitialized) return;
-    if (enabled && this.ctx.state === "suspended") this.ctx.resume();
+    if (enabled) this.restoreMasterVolume();
     this.vinylGain.gain.setTargetAtTime(enabled ? 0.18 : 0.0, this.ctx.currentTime, 0.2);
   }
 

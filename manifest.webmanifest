@@ -1,0 +1,27 @@
+{
+  "name": "VITALS EP — 5-Stop Transit Experience",
+  "short_name": "VITALS EP",
+  "description": "Interactive 5-stop transit listening experience for PHLOW — VITALS, produced by Teck-Zilla.",
+  "start_url": "/#stop=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "icons": [
+    {
+      "src": "./assets/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/images/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/images/orb-thumb.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

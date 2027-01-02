@@ -87,7 +87,7 @@ Mixing and mastering engineer: Teck-Zilla`
   prelaunch: {
     enabled: false,
     testSeconds: 10,     // 10s test countdown (used when launchDateIso is empty)
-    launchDateIso: ""    // Set an ISO date/time (e.g. "2027-01-15T00:00:00Z") for live launch
+    launchDateIso: "2027-03-15T00:00:00Z"    // Target EP release date
   }
 };
 

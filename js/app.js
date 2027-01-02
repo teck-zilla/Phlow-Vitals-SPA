@@ -924,10 +924,12 @@ function hydrateMeta() {
       anchor.href = url;
       anchor.target = "_blank";
       anchor.rel = "noopener noreferrer";
+      anchor.removeAttribute("aria-disabled");
     } else {
+      anchor.setAttribute("aria-disabled", "true");
       anchor.addEventListener("click", (e) => {
         e.preventDefault();
-        showToast(`Add your ${name} URL in js/data.js`);
+        showToast(`${name} link dropping 15th March 2027`);
       });
     }
   });
@@ -1038,6 +1040,7 @@ function updateTrackUI() {
   el.stopTimeBadge.textContent = track.timeOfNight;
   el.trackTitle.textContent = track.title;
   el.trackSubtitle.textContent = track.subtitle;
+  document.title = `${track.stopNumber}. ${track.title} — ${EP_META.title} // ${EP_META.artist}`;
 
   state.ledTriviaIndex = 0;
   renderLedBanner();
